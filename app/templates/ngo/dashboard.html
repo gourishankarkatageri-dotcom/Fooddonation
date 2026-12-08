@@ -1,0 +1,266 @@
+{% extends "base.html" %}
+{% block title %}NGO Dashboard – FoodShare{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+
+  {# ── Welcome Header ── #}
+  <div class="d-flex flex-column flex-md-row align-items-start align-items-md-center
+              justify-content-between gap-3 mb-4">
+    <div>
+      <span class="section-badge">
+        <i class="bi bi-building me-1"></i>NGO Dashboard
+      </span>
+      <h1 class="section-title mb-1">
+        Welcome, {{ current_user.organisation_name or current_user.full_name }}
+      </h1>
+      <p class="section-subtitle mb-0">
+        Manage your food collections and track redistribution efforts.
+      </p>
+    </div>
+    <div class="d-flex gap-2 flex-wrap">
+      <a href="{{ url_for('ngo.browse') }}" class="btn btn-primary">
+        <i class="bi bi-search me-1"></i>Browse Food
+      </a>
+      <a href="{{ url_for('ngo.my_collections') }}" class="btn btn-outline-secondary">
+        <i class="bi bi-collection me-1"></i>My Collections
+      </a>
+    </div>
+  </div>
+
+  {# ── Stat Cards ── #}
+  <div class="row g-3 mb-4">
+
+    {# Available #}
+    <div class="col-6 col-md-4 col-xl-2">
+      <div class="stat-card dashboard-card h-100 border-0 shadow-sm text-center p-3">
+        <div class="stat-icon mb-2 text-primary fs-2">
+          <i class="bi bi-box-seam"></i>
+        </div>
+        <div class="fs-2 fw-bold text-primary">{{ available_count }}</div>
+        <div class="small text-muted mt-1">Available</div>
+      </div>
+    </div>
+
+    {# Accepted #}
+    <div class="col-6 col-md-4 col-xl-2">
+      <div class="stat-card dashboard-card h-100 border-0 shadow-sm text-center p-3">
+        <div class="stat-icon mb-2 text-warning fs-2">
+          <i class="bi bi-check2-circle"></i>
+        </div>
+        <div class="fs-2 fw-bold text-warning">{{ accepted }}</div>
+        <div class="small text-muted mt-1">Accepted</div>
+      </div>
+    </div>
+
+    {# Picked Up #}
+    <div class="col-6 col-md-4 col-xl-2">
+      <div class="stat-card dashboard-card h-100 border-0 shadow-sm text-center p-3">
+        <div class="stat-icon mb-2 text-info fs-2">
+          <i class="bi bi-truck"></i>
+        </div>
+        <div class="fs-2 fw-bold text-info">{{ picked_up }}</div>
+        <div class="small text-muted mt-1">Picked Up</div>
+      </div>
+    </div>
+
+    {# Delivered #}
+    <div class="col-6 col-md-4 col-xl-2">
+      <div class="stat-card dashboard-card h-100 border-0 shadow-sm text-center p-3">
+        <div class="stat-icon mb-2" style="color:#8b5cf6;">
+          <i class="bi bi-house-check fs-2"></i>
+        </div>
+        <div class="fs-2 fw-bold" style="color:#8b5cf6;">{{ delivered }}</div>
+        <div class="small text-muted mt-1">Delivered</div>
+      </div>
+    </div>
+
+    {# Completed #}
+    <div class="col-6 col-md-4 col-xl-2">
+      <div class="stat-card dashboard-card h-100 border-0 shadow-sm text-center p-3">
+        <div class="stat-icon mb-2 text-success fs-2">
+          <i class="bi bi-patch-check"></i>
+        </div>
+        <div class="fs-2 fw-bold text-success">{{ completed }}</div>
+        <div class="small text-muted mt-1">Completed</div>
+      </div>
+    </div>
+
+    {# Quick View Map #}
+    <div class="col-6 col-md-4 col-xl-2">
+      <a href="{{ url_for('main.map_view') }}" class="text-decoration-none">
+        <div class="stat-card dashboard-card h-100 border-0 shadow-sm text-center p-3
+                    bg-primary bg-opacity-10 border border-primary border-opacity-25">
+          <div class="stat-icon mb-2 text-primary fs-2">
+            <i class="bi bi-map"></i>
+          </div>
+          <div class="fs-6 fw-semibold text-primary">View Map</div>
+          <div class="small text-muted mt-1">Nearby Donations</div>
+        </div>
+      </a>
+    </div>
+
+  </div>
+
+  {# ── Main Content Row ── #}
+  <div class="row g-4">
+
+    {# Recent Accepted Table #}
+    <div class="col-12 col-xl-8">
+      <div class="dashboard-card border-0 shadow-sm h-100">
+        <div class="card-header bg-transparent border-bottom d-flex
+                    align-items-center justify-content-between py-3 px-4">
+          <h5 class="mb-0 fw-semibold">
+            <i class="bi bi-clock-history me-2 text-warning"></i>Recent Accepted Donations
+          </h5>
+          <a href="{{ url_for('ngo.my_collections') }}" class="btn btn-sm btn-outline-primary">
+            View All
+          </a>
+        </div>
+        <div class="card-body p-0">
+          {% if recent_accepted %}
+          <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+              <thead class="table-light">
+                <tr>
+                  <th class="px-4 py-3">Food Name</th>
+                  <th class="py-3">Donor</th>
+                  <th class="py-3">City</th>
+                  <th class="py-3">Status</th>
+                  <th class="py-3">Deadline</th>
+                  <th class="py-3 text-end pe-4">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for d in recent_accepted %}
+                <tr>
+                  <td class="px-4 py-3">
+                    <span class="fw-semibold">{{ d.food_name }}</span>
+                    <div class="small text-muted">{{ d.category }}</div>
+                  </td>
+                  <td class="py-3">
+                    <div class="d-flex align-items-center gap-2">
+                      <span class="user-avatar-sm bg-primary bg-opacity-10 text-primary
+                                   rounded-circle d-flex align-items-center justify-content-center"
+                            style="width:30px;height:30px;font-size:.75rem;font-weight:600;">
+                        {{ (d.donor.full_name or d.donor.email)[0]|upper }}
+                      </span>
+                      <span class="small">{{ d.donor.full_name or d.donor.email }}</span>
+                    </div>
+                  </td>
+                  <td class="py-3">
+                    <i class="bi bi-geo-alt text-muted me-1"></i>
+                    <span class="small">{{ d.city }}</span>
+                  </td>
+                  <td class="py-3">
+                    {% if d.status == 'accepted' %}
+                      <span class="badge bg-warning text-dark">Accepted</span>
+                    {% elif d.status == 'picked_up' %}
+                      <span class="badge bg-info text-dark">Picked Up</span>
+                    {% elif d.status == 'delivered' %}
+                      <span class="badge" style="background:#8b5cf6;">Delivered</span>
+                    {% elif d.status == 'completed' %}
+                      <span class="badge bg-success">Completed</span>
+                    {% else %}
+                      <span class="badge bg-secondary">{{ d.status|title }}</span>
+                    {% endif %}
+                  </td>
+                  <td class="py-3">
+                    {% set now = now_utc() if now_utc is defined else none %}
+                    <span class="deadline-info
+                      {% if d.deadline_datetime %}
+                        {%- set diff_hours = ((d.deadline_datetime - now).total_seconds() / 3600) if now else 999 -%}
+                        {% if diff_hours < 2 %} text-danger fw-semibold{% endif %}
+                      {% endif %}">
+                      <i class="bi bi-clock me-1"></i>
+                      {{ d.deadline_datetime.strftime('%d %b, %H:%M') if d.deadline_datetime else '—' }}
+                    </span>
+                  </td>
+                  <td class="py-3 text-end pe-4">
+                    <a href="{{ url_for('ngo.donation_detail', donation_id=d.id) }}"
+                       class="btn btn-sm btn-outline-primary me-1" title="View">
+                      <i class="bi bi-eye"></i>
+                    </a>
+                    {% if d.status not in ['completed', 'cancelled'] %}
+                    <a href="{{ url_for('ngo.donation_detail', donation_id=d.id) }}"
+                       class="btn btn-sm btn-outline-success" title="Update Status">
+                      <i class="bi bi-arrow-up-circle"></i>
+                    </a>
+                    {% endif %}
+                  </td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+          {% else %}
+          <div class="text-center py-5 text-muted">
+            <i class="bi bi-inbox fs-1 d-block mb-3 opacity-50"></i>
+            <p class="mb-3">No accepted donations yet.</p>
+            <a href="{{ url_for('ngo.browse') }}" class="btn btn-primary btn-sm">
+              Browse Available Food
+            </a>
+          </div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    {# Right Column – Quick Actions + Safety Reminder #}
+    <div class="col-12 col-xl-4 d-flex flex-column gap-4">
+
+      {# Quick Actions #}
+      <div class="dashboard-card border-0 shadow-sm">
+        <div class="card-header bg-transparent border-bottom py-3 px-4">
+          <h5 class="mb-0 fw-semibold">
+            <i class="bi bi-lightning-charge me-2 text-primary"></i>Quick Actions
+          </h5>
+        </div>
+        <div class="card-body p-4 d-flex flex-column gap-2">
+          <a href="{{ url_for('ngo.browse') }}" class="btn btn-primary w-100 text-start">
+            <i class="bi bi-search me-2"></i>Browse Available Food
+          </a>
+          <a href="{{ url_for('ngo.my_collections') }}" class="btn btn-outline-secondary w-100 text-start">
+            <i class="bi bi-collection me-2"></i>My Collections
+          </a>
+          <a href="{{ url_for('main.map_view') }}" class="btn btn-outline-secondary w-100 text-start">
+            <i class="bi bi-map me-2"></i>View Map
+          </a>
+        </div>
+      </div>
+
+      {# Food Safety Reminder #}
+      <div class="dashboard-card border-0 shadow-sm border-start border-4 border-warning">
+        <div class="card-body p-4">
+          <h6 class="fw-bold text-warning mb-3">
+            <i class="bi bi-shield-exclamation me-2"></i>Food Safety Reminder
+          </h6>
+          <ul class="list-unstyled small text-muted mb-0 d-flex flex-column gap-2">
+            <li class="d-flex gap-2">
+              <i class="bi bi-check-circle-fill text-success flex-shrink-0 mt-1"></i>
+              Always check food quality before accepting.
+            </li>
+            <li class="d-flex gap-2">
+              <i class="bi bi-check-circle-fill text-success flex-shrink-0 mt-1"></i>
+              Ensure cold-chain is maintained for perishables.
+            </li>
+            <li class="d-flex gap-2">
+              <i class="bi bi-check-circle-fill text-success flex-shrink-0 mt-1"></i>
+              Distribute within the stated deadline.
+            </li>
+            <li class="d-flex gap-2">
+              <i class="bi bi-check-circle-fill text-success flex-shrink-0 mt-1"></i>
+              Update status promptly to keep donors informed.
+            </li>
+            <li class="d-flex gap-2">
+              <i class="bi bi-check-circle-fill text-success flex-shrink-0 mt-1"></i>
+              Mark donation complete once beneficiaries receive food.
+            </li>
+          </ul>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+{% endblock %}

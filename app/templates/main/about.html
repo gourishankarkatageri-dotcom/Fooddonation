@@ -1,0 +1,455 @@
+{% extends "base.html" %}
+
+{% block title %}About FoodShare – Digital Food Donation Platform{% endblock %}
+
+{% block extra_css %}
+<style>
+  .about-hero {
+    background: linear-gradient(135deg, #1e3a5f 0%, #2563eb 60%, #16a34a 100%);
+    color: white;
+    padding: 80px 0 60px;
+    position: relative;
+    overflow: hidden;
+  }
+  .about-hero::before {
+    content: '';
+    position: absolute;
+    top: -50%;
+    right: -20%;
+    width: 500px;
+    height: 500px;
+    background: rgba(255,255,255,.04);
+    border-radius: 50%;
+  }
+  .about-hero::after {
+    content: '';
+    position: absolute;
+    bottom: -30%;
+    left: -10%;
+    width: 350px;
+    height: 350px;
+    background: rgba(255,255,255,.03);
+    border-radius: 50%;
+  }
+
+  .mission-card {
+    border-radius: 1rem;
+    border: none;
+    transition: transform .25s, box-shadow .25s;
+  }
+  .mission-card:hover { transform: translateY(-4px); box-shadow: 0 12px 32px rgba(37,99,235,.12) !important; }
+
+  .timeline { position: relative; padding-left: 2rem; }
+  .timeline::before {
+    content: '';
+    position: absolute;
+    left: 10px;
+    top: 0; bottom: 0;
+    width: 2px;
+    background: linear-gradient(to bottom, #2563eb, #16a34a);
+  }
+  .timeline-item { position: relative; margin-bottom: 2rem; }
+  .timeline-dot {
+    position: absolute;
+    left: -2rem;
+    top: 4px;
+    width: 20px; height: 20px;
+    background: white;
+    border: 3px solid #2563eb;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: .6rem;
+    color: #2563eb;
+    box-shadow: 0 0 0 4px rgba(37,99,235,.12);
+  }
+  .timeline-item:last-child .timeline-dot { border-color: #16a34a; color: #16a34a; }
+
+  .impact-number {
+    font-size: 2.8rem;
+    font-weight: 800;
+    background: linear-gradient(135deg, #2563eb, #16a34a);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    line-height: 1.1;
+  }
+
+  .tech-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 16px;
+    border-radius: 999px;
+    border: 1.5px solid #e2e8f0;
+    background: white;
+    font-size: .88rem;
+    font-weight: 600;
+    color: #334155;
+    transition: all .2s;
+    text-decoration: none;
+  }
+  .tech-badge:hover {
+    border-color: #2563eb;
+    color: #2563eb;
+    box-shadow: 0 4px 12px rgba(37,99,235,.12);
+    transform: translateY(-2px);
+  }
+
+  .team-card {
+    border-radius: 1rem;
+    border: none;
+    text-align: center;
+    transition: transform .25s;
+  }
+  .team-card:hover { transform: translateY(-5px); }
+  .team-avatar {
+    width: 80px; height: 80px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #2563eb, #16a34a);
+    color: white;
+    font-size: 1.8rem;
+    font-weight: 700;
+    display: flex; align-items: center; justify-content: center;
+    margin: 0 auto 1rem;
+    box-shadow: 0 4px 16px rgba(37,99,235,.2);
+  }
+
+  .cta-section {
+    background: linear-gradient(135deg, #f0fdf4 0%, #eff6ff 100%);
+    border-radius: 1.5rem;
+    border: 1.5px solid #bbf7d0;
+  }
+
+  .value-icon-wrap {
+    width: 56px; height: 56px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.5rem;
+    flex-shrink: 0;
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+
+<!-- ===== Hero ===== -->
+<section class="about-hero">
+  <div class="container position-relative" style="z-index:2;">
+    <div class="row align-items-center">
+      <div class="col-lg-7">
+        <span class="badge bg-white bg-opacity-20 text-white px-3 py-2 mb-3 fw-normal" style="font-size:.85rem;">
+          🌱 Our Story
+        </span>
+        <h1 class="display-5 fw-bold mb-3" style="line-height:1.2;">
+          About <span style="color:#86efac;">FoodShare</span>
+        </h1>
+        <p class="lead mb-4" style="opacity:.9; max-width:520px;">
+          A digital platform connecting generous food donors with NGOs and volunteers —
+          reducing food waste and fighting hunger, one meal at a time.
+        </p>
+        <div class="d-flex flex-wrap gap-3">
+          <a href="{{ url_for('main.listings') }}" class="btn btn-light fw-semibold px-4">
+            <i class="bi bi-grid me-2"></i>Browse Donations
+          </a>
+          <a href="{{ url_for('auth.register') }}" class="btn btn-outline-light px-4">
+            <i class="bi bi-person-plus me-2"></i>Join Us
+          </a>
+        </div>
+      </div>
+      <div class="col-lg-5 text-center mt-5 mt-lg-0">
+        <div style="font-size: 8rem; opacity: .85; filter: drop-shadow(0 8px 24px rgba(0,0,0,.2));">🤝🍲</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== Mission ===== -->
+<section class="py-5 bg-white">
+  <div class="container">
+    <div class="text-center mb-5">
+      <span class="section-badge">Our Purpose</span>
+      <h2 class="section-title">Mission &amp; Vision</h2>
+      <p class="section-subtitle">What drives us every single day.</p>
+    </div>
+    <div class="row g-4">
+      <div class="col-md-4">
+        <div class="mission-card card shadow-sm h-100 p-4">
+          <div class="value-icon-wrap bg-primary bg-opacity-10 mb-3">
+            <span>🎯</span>
+          </div>
+          <h5 class="fw-bold mb-2">Our Mission</h5>
+          <p class="text-muted mb-0">
+            To create a seamless, tech-driven bridge between food surplus and food scarcity —
+            enabling anyone with extra food to reach those who need it most, quickly and safely.
+          </p>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="mission-card card shadow-sm h-100 p-4" style="border-top: 3px solid #16a34a !important;">
+          <div class="value-icon-wrap bg-success bg-opacity-10 mb-3">
+            <span>🌍</span>
+          </div>
+          <h5 class="fw-bold mb-2">Our Vision</h5>
+          <p class="text-muted mb-0">
+            A world where no edible food goes to waste and no person goes to bed hungry.
+            We envision scalable, community-led food redistribution across India.
+          </p>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="mission-card card shadow-sm h-100 p-4" style="border-top: 3px solid #f59e0b !important;">
+          <div class="value-icon-wrap bg-warning bg-opacity-10 mb-3">
+            <span>💡</span>
+          </div>
+          <h5 class="fw-bold mb-2">Our Values</h5>
+          <ul class="text-muted mb-0 ps-3">
+            <li class="mb-1">Compassion over bureaucracy</li>
+            <li class="mb-1">Transparency in every transaction</li>
+            <li class="mb-1">Speed — food waits for no one</li>
+            <li>Community above everything</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== Impact Numbers ===== -->
+<section class="py-5" style="background: linear-gradient(135deg, #f8fafc 0%, #eff6ff 100%);">
+  <div class="container">
+    <div class="text-center mb-5">
+      <span class="section-badge">Impact</span>
+      <h2 class="section-title">Our Numbers Tell the Story</h2>
+      <p class="section-subtitle">Every digit represents a meal, a moment, a life changed.</p>
+    </div>
+    <div class="row g-4 text-center">
+      <div class="col-6 col-md-3">
+        <div class="card border-0 shadow-sm py-4 px-3 h-100 rounded-3">
+          <div class="impact-number">2,400+</div>
+          <div class="text-muted mt-1 fw-semibold">Meals Redistributed</div>
+          <div class="text-muted small mt-1">And counting every day</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="card border-0 shadow-sm py-4 px-3 h-100 rounded-3">
+          <div class="impact-number">120+</div>
+          <div class="text-muted mt-1 fw-semibold">Active Donors</div>
+          <div class="text-muted small mt-1">Restaurants, homes &amp; events</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="card border-0 shadow-sm py-4 px-3 h-100 rounded-3">
+          <div class="impact-number">35+</div>
+          <div class="text-muted mt-1 fw-semibold">Partner NGOs</div>
+          <div class="text-muted small mt-1">Across Karnataka</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="card border-0 shadow-sm py-4 px-3 h-100 rounded-3">
+          <div class="impact-number">0 kg</div>
+          <div class="text-muted mt-1 fw-semibold">Food Wasted via Us</div>
+          <div class="text-muted small mt-1">Every donation finds a home</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== Project Timeline ===== -->
+<section class="py-5 bg-white">
+  <div class="container">
+    <div class="row">
+      <div class="col-lg-6 mb-5 mb-lg-0">
+        <span class="section-badge">Our Journey</span>
+        <h2 class="section-title">The FoodShare Story</h2>
+        <p class="text-muted mb-4">
+          From a classroom idea to a living platform — here's how FoodShare came to be.
+        </p>
+        <div class="timeline">
+
+          <div class="timeline-item">
+            <div class="timeline-dot"><i class="bi bi-lightbulb-fill" style="font-size:.6rem;"></i></div>
+            <div class="card border-0 shadow-sm p-3 rounded-3">
+              <div class="d-flex justify-content-between align-items-start mb-1">
+                <h6 class="fw-bold mb-0">The Idea</h6>
+                <span class="badge bg-primary bg-opacity-10 text-primary fw-normal">Jan 2024</span>
+              </div>
+              <p class="text-muted small mb-0">
+                During a college seminar on sustainability, our team identified how surplus food from
+                college canteens and local restaurants was simply discarded, while nearby shelters lacked food.
+              </p>
+            </div>
+          </div>
+
+          <div class="timeline-item">
+            <div class="timeline-dot"><i class="bi bi-pencil" style="font-size:.6rem;"></i></div>
+            <div class="card border-0 shadow-sm p-3 rounded-3">
+              <div class="d-flex justify-content-between align-items-start mb-1">
+                <h6 class="fw-bold mb-0">Planning &amp; Design</h6>
+                <span class="badge bg-primary bg-opacity-10 text-primary fw-normal">Mar 2024</span>
+              </div>
+              <p class="text-muted small mb-0">
+                We mapped the user flows — donors, NGOs, volunteers, and admins. Wireframes were drawn,
+                database schema designed, and tech stack finalized.
+              </p>
+            </div>
+          </div>
+
+          <div class="timeline-item">
+            <div class="timeline-dot"><i class="bi bi-code-slash" style="font-size:.6rem;"></i></div>
+            <div class="card border-0 shadow-sm p-3 rounded-3">
+              <div class="d-flex justify-content-between align-items-start mb-1">
+                <h6 class="fw-bold mb-0">Development Sprint</h6>
+                <span class="badge bg-primary bg-opacity-10 text-primary fw-normal">Jun–Aug 2024</span>
+              </div>
+              <p class="text-muted small mb-0">
+                Built with Flask and MySQL, the platform went through rapid iteration — backend APIs,
+                donation flows, map integration, and notification system.
+              </p>
+            </div>
+          </div>
+
+          <div class="timeline-item">
+            <div class="timeline-dot"><i class="bi bi-rocket-takeoff-fill" style="font-size:.6rem;"></i></div>
+            <div class="card border-0 shadow-sm p-3 rounded-3">
+              <div class="d-flex justify-content-between align-items-start mb-1">
+                <h6 class="fw-bold mb-0">Beta Launch</h6>
+                <span class="badge bg-success bg-opacity-10 text-success fw-normal">Sep 2024</span>
+              </div>
+              <p class="text-muted small mb-0">
+                Launched with 5 NGO partners and 20 donor accounts in Bagalkote.
+                First 50 donations processed within the opening week.
+              </p>
+            </div>
+          </div>
+
+          <div class="timeline-item">
+            <div class="timeline-dot"><i class="bi bi-graph-up-arrow" style="font-size:.6rem;"></i></div>
+            <div class="card border-0 shadow-sm p-3 rounded-3">
+              <div class="d-flex justify-content-between align-items-start mb-1">
+                <h6 class="fw-bold mb-0">Growing Impact</h6>
+                <span class="badge bg-success bg-opacity-10 text-success fw-normal">2025 →</span>
+              </div>
+              <p class="text-muted small mb-0">
+                Expanding to more cities in North Karnataka, adding volunteer tracking,
+                and working toward a mobile app release.
+              </p>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- ===== Team ===== -->
+      <div class="col-lg-6">
+        <span class="section-badge">The Team</span>
+        <h2 class="section-title">Built by BEC Students</h2>
+        <p class="text-muted mb-4">
+          Proudly developed by final-year Computer Science &amp; Engineering students at
+          <strong>Basaveshwar Engineering College, Bagalkote</strong>, Karnataka — as part of our
+          final-year project on socially impactful software.
+        </p>
+
+        <div class="row g-3">
+          {% set team = [
+            ('Priya Sharma', 'Full Stack Dev', 'P', '7th Sem, CSE'),
+            ('Rahul Patil',  'Backend &amp; DB',    'R', '7th Sem, CSE'),
+            ('Sneha Kulkarni','UI/UX &amp; Frontend','S', '7th Sem, CSE'),
+            ('Akash Desai',  'DevOps &amp; Maps',   'A', '7th Sem, CSE'),
+          ] %}
+          {% for name, role, initial, year in team %}
+          <div class="col-sm-6">
+            <div class="team-card card shadow-sm p-3 d-flex flex-row align-items-center gap-3">
+              <div class="team-avatar" style="width:50px;height:50px;font-size:1.1rem;margin:0;flex-shrink:0;">
+                {{ initial }}
+              </div>
+              <div>
+                <div class="fw-semibold mb-0">{{ name }}</div>
+                <div class="text-muted small">{{ role }}</div>
+                <div class="text-muted" style="font-size:.72rem;">{{ year }}, BEC Bagalkote</div>
+              </div>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+
+        <div class="card border-0 shadow-sm mt-4 p-3 rounded-3" style="background: linear-gradient(135deg,#f0fdf4,#eff6ff);">
+          <div class="d-flex align-items-start gap-3">
+            <div class="fs-3">🏫</div>
+            <div>
+              <h6 class="fw-bold mb-1">Basaveshwar Engineering College</h6>
+              <p class="text-muted small mb-1">
+                NAAC 'A+' Accredited &bull; Estd. 1958 &bull; Bagalkote, Karnataka 587102
+              </p>
+              <p class="text-muted small mb-0">
+                Department of Computer Science &amp; Engineering<br>
+                <em>Project Guide: Prof. [Guide Name]</em>
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== Technology Stack ===== -->
+<section class="py-5" style="background:#f8fafc;">
+  <div class="container">
+    <div class="text-center mb-5">
+      <span class="section-badge">Under the Hood</span>
+      <h2 class="section-title">Technology Stack</h2>
+      <p class="section-subtitle">Open source technologies powering FoodShare.</p>
+    </div>
+    <div class="d-flex flex-wrap justify-content-center gap-3">
+      {% set stack = [
+        ('🐍', 'Python 3.11',   'Core language'),
+        ('🌶️', 'Flask',         'Web framework'),
+        ('🗄️', 'MySQL',         'Database'),
+        ('🔗', 'SQLAlchemy',    'ORM'),
+        ('🅱️', 'Bootstrap 5',  'UI framework'),
+        ('🗺️', 'Leaflet.js',   'Interactive maps'),
+        ('🌍', 'OpenStreetMap', 'Map tiles'),
+        ('🔐', 'Flask-Login',   'Authentication'),
+        ('📧', 'Flask-Mail',    'Notifications'),
+        ('🐋', 'Docker',        'Containerisation'),
+      ] %}
+      {% for icon, name, desc in stack %}
+      <div class="tech-badge">
+        <span style="font-size:1.1rem;">{{ icon }}</span>
+        <div>
+          <div style="font-size:.85rem;">{{ name }}</div>
+          <div style="font-size:.7rem;color:#94a3b8;font-weight:400;">{{ desc }}</div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- ===== CTA ===== -->
+<section class="py-5 bg-white">
+  <div class="container">
+    <div class="cta-section p-5 text-center">
+      <div style="font-size:3.5rem;margin-bottom:1rem;">🤝</div>
+      <h2 class="fw-bold mb-3">Want to Make a Difference?</h2>
+      <p class="text-muted mb-4" style="max-width: 500px; margin: auto;">
+        Whether you have surplus food to donate, an NGO looking for resources, or a volunteer
+        wanting to help — FoodShare is your platform.
+      </p>
+      <div class="d-flex flex-wrap gap-3 justify-content-center">
+        <a href="{{ url_for('auth.register') }}" class="btn btn-primary px-5 py-2">
+          <i class="bi bi-person-plus me-2"></i>Join FoodShare
+        </a>
+        <a href="{{ url_for('main.contact') }}" class="btn btn-outline-primary px-5 py-2">
+          <i class="bi bi-envelope me-2"></i>Contact Us
+        </a>
+        <a href="{{ url_for('main.listings') }}" class="btn btn-outline-success px-5 py-2">
+          <i class="bi bi-grid me-2"></i>Browse Donations
+        </a>
+      </div>
+    </div>
+  </div>
+</section>
+
+{% endblock %}

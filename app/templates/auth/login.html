@@ -1,0 +1,187 @@
+{% extends "base.html" %}
+
+{% block title %}Login – FoodShare{% endblock %}
+
+{% block content %}
+<div class="min-vh-100 d-flex align-items-center py-5" style="background: linear-gradient(135deg, #f0f9ff 0%, #f0fdf4 100%);">
+  <div class="container">
+    <div class="row justify-content-center g-0 shadow-lg rounded-4 overflow-hidden" style="max-width: 960px; margin: 0 auto;">
+
+      {# ── Left: Login Form ── #}
+      <div class="col-lg-6 bg-white p-5">
+
+        {# Brand #}
+        <div class="mb-4">
+          <a href="{{ url_for('main.index') }}" class="text-decoration-none d-flex align-items-center gap-2 mb-4">
+            <div class="rounded-circle d-flex align-items-center justify-content-center"
+                 style="width:40px;height:40px;background:linear-gradient(135deg,#2563eb,#16a34a);">
+              <i class="bi bi-heart-fill text-white" style="font-size:1rem;"></i>
+            </div>
+            <span class="fw-bold fs-5" style="color:#2563eb;">Food<span style="color:#16a34a;">Share</span></span>
+          </a>
+          <h2 class="fw-bold mb-1" style="color:#1e293b;">Welcome back</h2>
+          <p class="text-muted mb-0">Sign in to continue making a difference.</p>
+        </div>
+
+        {# Flash messages #}
+        {% with messages = get_flashed_messages(with_categories=true) %}
+          {% if messages %}
+            {% for category, message in messages %}
+              <div class="alert alert-{{ 'danger' if category == 'error' else category }} alert-dismissible fade show rounded-3 py-2 mb-3" role="alert">
+                <i class="bi bi-{{ 'exclamation-circle' if category in ['error','danger'] else 'check-circle' }}-fill me-2"></i>
+                {{ message }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+              </div>
+            {% endfor %}
+          {% endif %}
+        {% endwith %}
+
+        {# Login Form #}
+        <form method="post" action="{{ url_for('auth.login') }}" novalidate>
+          {{ form.hidden_tag() if form is defined and form.hidden_tag is defined }}
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() if csrf_token is defined else '' }}">
+
+          {# Email #}
+          <div class="form-floating mb-3">
+            <input type="email"
+                   class="form-control rounded-3"
+                   id="email"
+                   name="email"
+                   placeholder="you@example.com"
+                   value="{{ request.form.get('email', '') }}"
+                   required
+                   autocomplete="email">
+            <label for="email">
+              <i class="bi bi-envelope me-1"></i> Email address
+            </label>
+          </div>
+
+          {# Password #}
+          <div class="form-floating mb-3 position-relative">
+            <input type="password"
+                   class="form-control rounded-3"
+                   id="password"
+                   name="password"
+                   placeholder="Password"
+                   required
+                   autocomplete="current-password"
+                   style="padding-right: 3rem;">
+            <label for="password">
+              <i class="bi bi-lock me-1"></i> Password
+            </label>
+            <button type="button"
+                    class="btn btn-sm position-absolute top-50 end-0 translate-middle-y me-2 text-muted border-0 bg-transparent"
+                    onclick="togglePassword()"
+                    tabindex="-1"
+                    title="Toggle password visibility">
+              <i class="bi bi-eye" id="toggleIcon"></i>
+            </button>
+          </div>
+
+          {# Remember me #}
+          <div class="d-flex justify-content-between align-items-center mb-4">
+            <div class="form-check">
+              <input class="form-check-input" type="checkbox" id="remember" name="remember" value="1">
+              <label class="form-check-label text-muted small" for="remember">Remember me</label>
+            </div>
+          </div>
+
+          {# Submit #}
+          <button type="submit"
+                  class="btn w-100 fw-semibold py-3 rounded-3 text-white mb-3"
+                  style="background:linear-gradient(135deg,#2563eb,#1d4ed8); border:none; letter-spacing:.3px;">
+            <i class="bi bi-box-arrow-in-right me-2"></i> Sign In
+          </button>
+
+          <p class="text-center text-muted small mb-0">
+            Don't have an account?
+            <a href="{{ url_for('auth.register') }}" class="fw-semibold text-decoration-none" style="color:#16a34a;">
+              Create one free
+            </a>
+          </p>
+        </form>
+
+      </div><!-- /col left -->
+
+      {# ── Right: Decorative Panel ── #}
+      <div class="col-lg-6 d-none d-lg-flex flex-column justify-content-between p-5 text-white"
+           style="background: linear-gradient(145deg, #1e3a8a 0%, #15803d 100%);">
+
+        {# Tagline #}
+        <div>
+          <span class="badge bg-white bg-opacity-25 text-white rounded-pill px-3 py-2 mb-4 small fw-semibold">
+            <i class="bi bi-stars me-1"></i> Making a difference daily
+          </span>
+          <h3 class="fw-bold mb-3" style="font-size:1.75rem; line-height:1.3;">
+            Join thousands of donors fighting food waste
+          </h3>
+          <p class="mb-0 opacity-75" style="font-size:.95rem; line-height:1.7;">
+            Every meal shared is a step toward a hunger-free community.
+            Connect with NGOs, volunteers, and donors making real change.
+          </p>
+        </div>
+
+        {# Stats cards #}
+        <div class="row g-3 my-4">
+          <div class="col-6">
+            <div class="p-3 rounded-3 text-center" style="background: rgba(255,255,255,0.12); backdrop-filter:blur(4px);">
+              <div class="fw-bold mb-1" style="font-size:1.6rem;">12,400+</div>
+              <div class="opacity-75 small">Meals Donated</div>
+            </div>
+          </div>
+          <div class="col-6">
+            <div class="p-3 rounded-3 text-center" style="background: rgba(255,255,255,0.12); backdrop-filter:blur(4px);">
+              <div class="fw-bold mb-1" style="font-size:1.6rem;">320+</div>
+              <div class="opacity-75 small">Active NGOs</div>
+            </div>
+          </div>
+          <div class="col-6">
+            <div class="p-3 rounded-3 text-center" style="background: rgba(255,255,255,0.12); backdrop-filter:blur(4px);">
+              <div class="fw-bold mb-1" style="font-size:1.6rem;">1,800+</div>
+              <div class="opacity-75 small">Volunteers</div>
+            </div>
+          </div>
+          <div class="col-6">
+            <div class="p-3 rounded-3 text-center" style="background: rgba(255,255,255,0.12); backdrop-filter:blur(4px);">
+              <div class="fw-bold mb-1" style="font-size:1.6rem;">98%</div>
+              <div class="opacity-75 small">Delivery Rate</div>
+            </div>
+          </div>
+        </div>
+
+        {# Testimonial #}
+        <div class="p-4 rounded-3" style="background: rgba(255,255,255,0.10); border-left: 4px solid rgba(255,255,255,0.4);">
+          <p class="fst-italic mb-2 opacity-90 small">
+            "FoodShare connected our restaurant to a local shelter within hours.
+            We've donated over 500 meals — it couldn't be simpler."
+          </p>
+          <div class="d-flex align-items-center gap-2">
+            <div class="rounded-circle bg-white bg-opacity-25 d-flex align-items-center justify-content-center fw-bold"
+                 style="width:32px;height:32px;font-size:.8rem;">RA</div>
+            <div>
+              <div class="small fw-semibold">Rahul Agarwal</div>
+              <div class="small opacity-75">Restaurant Owner, Mumbai</div>
+            </div>
+          </div>
+        </div>
+
+      </div><!-- /col right -->
+
+    </div><!-- /row -->
+  </div><!-- /container -->
+</div>
+
+<script>
+  function togglePassword() {
+    const pwd = document.getElementById('password');
+    const icon = document.getElementById('toggleIcon');
+    if (pwd.type === 'password') {
+      pwd.type = 'text';
+      icon.className = 'bi bi-eye-slash';
+    } else {
+      pwd.type = 'password';
+      icon.className = 'bi bi-eye';
+    }
+  }
+</script>
+{% endblock %}

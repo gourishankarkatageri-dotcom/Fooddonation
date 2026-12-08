@@ -1,0 +1,293 @@
+{% extends 'base.html' %}
+
+{% block title %}Volunteer Dashboard – FoodShare{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4 px-3 px-md-4">
+
+  {# ── Welcome Banner ── #}
+  <div class="row mb-4">
+    <div class="col-12">
+      <div class="card border-0 shadow-sm overflow-hidden" style="background: linear-gradient(135deg, #16a34a 0%, #15803d 60%, #166534 100%);">
+        <div class="card-body p-4 p-md-5 text-white position-relative">
+          <div class="position-absolute top-0 end-0 p-3 opacity-25" style="font-size: 7rem; line-height:1;">
+            <i class="bi bi-truck"></i>
+          </div>
+          <div class="position-relative">
+            <span class="badge bg-white text-success fw-semibold mb-2 px-3 py-2">
+              <i class="bi bi-patch-check-fill me-1"></i>Volunteer
+            </span>
+            <h2 class="fw-bold mb-1 display-6">Welcome back, {{ current_user.full_name.split()[0] }}! 👋</h2>
+            <p class="mb-3 opacity-90 fs-5">Ready to make a difference today? Every pickup counts.</p>
+            <div class="d-flex flex-wrap gap-2">
+              <a href="{{ url_for('volunteer.browse') }}" class="btn btn-warning fw-semibold px-4">
+                <i class="bi bi-search me-1"></i>Browse Donations
+              </a>
+              <a href="{{ url_for('volunteer.my_pickups') }}" class="btn btn-outline-light fw-semibold px-4">
+                <i class="bi bi-bag-check me-1"></i>My Pickups
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  {# ── Flash Messages ── #}
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      <div class="row mb-3">
+        <div class="col-12">
+          {% for category, message in messages %}
+            <div class="alert alert-{{ 'danger' if category == 'error' else category }} alert-dismissible fade show shadow-sm" role="alert">
+              <i class="bi bi-{{ 'exclamation-triangle-fill' if category in ['error','danger','warning'] else 'check-circle-fill' }} me-2"></i>
+              {{ message }}
+              <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+          {% endfor %}
+        </div>
+      </div>
+    {% endif %}
+  {% endwith %}
+
+  {# ── Stat Cards ── #}
+  <div class="row g-3 mb-4">
+    <div class="col-6 col-xl-3">
+      <div class="stat-card card border-0 shadow-sm h-100">
+        <div class="card-body p-3 p-md-4">
+          <div class="d-flex align-items-center justify-content-between mb-3">
+            <div class="stat-icon rounded-3 p-2 p-md-3" style="background: rgba(22,163,74,0.12);">
+              <i class="bi bi-box-seam fs-3 fs-md-2" style="color: #16a34a;"></i>
+            </div>
+            <span class="badge bg-success bg-opacity-10 text-success fw-semibold small">Total</span>
+          </div>
+          <h3 class="fw-bold mb-0 fs-2">{{ stats.total_accepted }}</h3>
+          <p class="text-muted mb-0 small fw-medium">Total Pickups</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-6 col-xl-3">
+      <div class="stat-card card border-0 shadow-sm h-100">
+        <div class="card-body p-3 p-md-4">
+          <div class="d-flex align-items-center justify-content-between mb-3">
+            <div class="stat-icon rounded-3 p-2 p-md-3" style="background: rgba(245,158,11,0.12);">
+              <i class="bi bi-arrow-repeat fs-3 fs-md-2" style="color: #f59e0b;"></i>
+            </div>
+            <span class="badge bg-warning bg-opacity-10 text-warning fw-semibold small">Active</span>
+          </div>
+          <h3 class="fw-bold mb-0 fs-2">{{ stats.in_progress }}</h3>
+          <p class="text-muted mb-0 small fw-medium">In Progress</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-6 col-xl-3">
+      <div class="stat-card card border-0 shadow-sm h-100">
+        <div class="card-body p-3 p-md-4">
+          <div class="d-flex align-items-center justify-content-between mb-3">
+            <div class="stat-icon rounded-3 p-2 p-md-3" style="background: rgba(59,130,246,0.12);">
+              <i class="bi bi-check2-all fs-3 fs-md-2" style="color: #3b82f6;"></i>
+            </div>
+            <span class="badge bg-primary bg-opacity-10 text-primary fw-semibold small">Done</span>
+          </div>
+          <h3 class="fw-bold mb-0 fs-2">{{ stats.completed }}</h3>
+          <p class="text-muted mb-0 small fw-medium">Completed</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-6 col-xl-3">
+      <div class="stat-card card border-0 shadow-sm h-100">
+        <div class="card-body p-3 p-md-4">
+          <div class="d-flex align-items-center justify-content-between mb-3">
+            <div class="stat-icon rounded-3 p-2 p-md-3" style="background: rgba(239,68,68,0.12);">
+              <i class="bi bi-people-fill fs-3 fs-md-2" style="color: #ef4444;"></i>
+            </div>
+            <span class="badge bg-danger bg-opacity-10 text-danger fw-semibold small">Impact</span>
+          </div>
+          <h3 class="fw-bold mb-0 fs-2">{{ stats.meals_delivered }}</h3>
+          <p class="text-muted mb-0 small fw-medium">Meals Delivered</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="row g-4">
+    {# ── Recent Pickups Table ── #}
+    <div class="col-12 col-xl-8">
+      <div class="card border-0 shadow-sm h-100">
+        <div class="card-header bg-white border-bottom py-3 px-4">
+          <div class="d-flex align-items-center justify-content-between">
+            <div>
+              <h5 class="fw-bold mb-0"><i class="bi bi-clock-history me-2 text-success"></i>Recent Pickups</h5>
+              <small class="text-muted">Your last 5 pickup activities</small>
+            </div>
+            <a href="{{ url_for('volunteer.my_pickups') }}" class="btn btn-sm btn-outline-success fw-semibold">
+              View All <i class="bi bi-arrow-right ms-1"></i>
+            </a>
+          </div>
+        </div>
+        <div class="card-body p-0">
+          {% if stats.recent_pickups %}
+            <div class="table-responsive">
+              <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                  <tr>
+                    <th class="ps-4 py-3 text-muted small fw-semibold text-uppercase">Food Name</th>
+                    <th class="py-3 text-muted small fw-semibold text-uppercase">Donor</th>
+                    <th class="py-3 text-muted small fw-semibold text-uppercase">Status</th>
+                    <th class="py-3 text-muted small fw-semibold text-uppercase">City</th>
+                    <th class="pe-4 py-3 text-muted small fw-semibold text-uppercase text-end">Action</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {% for d in stats.recent_pickups %}
+                    <tr>
+                      <td class="ps-4 py-3">
+                        <div class="d-flex align-items-center gap-2">
+                          <div class="rounded-2 p-2 d-flex align-items-center justify-content-center"
+                               style="background: rgba(22,163,74,0.08); width:36px; height:36px;">
+                            {% if d.food_type == 'vegetarian' %}
+                              <span style="font-size:1.1rem;">🥦</span>
+                            {% else %}
+                              <span style="font-size:1.1rem;">🍗</span>
+                            {% endif %}
+                          </div>
+                          <span class="fw-semibold text-dark">{{ d.food_name }}</span>
+                        </div>
+                      </td>
+                      <td class="py-3">
+                        <span class="text-muted">{{ d.donor.full_name }}</span>
+                      </td>
+                      <td class="py-3">
+                        {% if d.status == 'accepted' %}
+                          <span class="badge bg-info text-dark fw-semibold">
+                            <i class="bi bi-hand-thumbs-up me-1"></i>Accepted
+                          </span>
+                        {% elif d.status == 'picked_up' %}
+                          <span class="badge bg-warning text-dark fw-semibold">
+                            <i class="bi bi-truck me-1"></i>Picked Up
+                          </span>
+                        {% elif d.status == 'delivered' %}
+                          <span class="badge bg-primary fw-semibold">
+                            <i class="bi bi-box-arrow-in-down me-1"></i>Delivered
+                          </span>
+                        {% elif d.status == 'completed' %}
+                          <span class="badge bg-success fw-semibold">
+                            <i class="bi bi-check-circle me-1"></i>Completed
+                          </span>
+                        {% elif d.status == 'posted' %}
+                          <span class="badge bg-secondary fw-semibold">
+                            <i class="bi bi-clock me-1"></i>Posted
+                          </span>
+                        {% elif d.status == 'cancelled' %}
+                          <span class="badge bg-danger fw-semibold">
+                            <i class="bi bi-x-circle me-1"></i>Cancelled
+                          </span>
+                        {% elif d.status == 'expired' %}
+                          <span class="badge bg-dark fw-semibold">
+                            <i class="bi bi-calendar-x me-1"></i>Expired
+                          </span>
+                        {% else %}
+                          <span class="badge bg-light text-dark fw-semibold">{{ d.status | title }}</span>
+                        {% endif %}
+                      </td>
+                      <td class="py-3">
+                        <span class="text-muted"><i class="bi bi-geo-alt me-1 text-success"></i>{{ d.city }}</span>
+                      </td>
+                      <td class="pe-4 py-3 text-end">
+                        <a href="{{ url_for('volunteer.donation_detail', donation_id=d.id) }}"
+                           class="btn btn-sm btn-outline-success fw-semibold rounded-pill px-3">
+                          <i class="bi bi-eye me-1"></i>View
+                        </a>
+                      </td>
+                    </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+          {% else %}
+            <div class="text-center py-5 px-3">
+              <div class="mb-3" style="font-size: 3.5rem;">📦</div>
+              <h6 class="fw-bold text-dark mb-1">No pickups yet</h6>
+              <p class="text-muted mb-3 small">Start by browsing available donations in your city.</p>
+              <a href="{{ url_for('volunteer.browse') }}" class="btn btn-success fw-semibold px-4 rounded-pill">
+                <i class="bi bi-search me-1"></i>Browse Donations
+              </a>
+            </div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    {# ── Right Column: Quick Actions + Quote ── #}
+    <div class="col-12 col-xl-4">
+      {# Quick Actions #}
+      <div class="card border-0 shadow-sm mb-4">
+        <div class="card-header bg-white border-bottom py-3 px-4">
+          <h5 class="fw-bold mb-0"><i class="bi bi-lightning-charge me-2 text-warning"></i>Quick Actions</h5>
+        </div>
+        <div class="card-body p-3">
+          <div class="d-grid gap-2">
+            <a href="{{ url_for('volunteer.browse') }}" class="btn btn-success fw-semibold py-3 d-flex align-items-center gap-3 text-start rounded-3">
+              <div class="rounded-circle bg-white bg-opacity-25 d-flex align-items-center justify-content-center" style="width:40px;height:40px;flex-shrink:0;">
+                <i class="bi bi-search fs-5 text-white"></i>
+              </div>
+              <div>
+                <div class="fw-bold">Browse Donations</div>
+                <small class="opacity-75">Find food to pick up</small>
+              </div>
+            </a>
+            <a href="{{ url_for('volunteer.my_pickups') }}" class="btn btn-outline-success fw-semibold py-3 d-flex align-items-center gap-3 text-start rounded-3">
+              <div class="rounded-circle d-flex align-items-center justify-content-center" style="width:40px;height:40px;flex-shrink:0;background:rgba(22,163,74,0.1);">
+                <i class="bi bi-bag-check fs-5 text-success"></i>
+              </div>
+              <div>
+                <div class="fw-bold text-success">My Pickups</div>
+                <small class="text-muted">Track your assignments</small>
+              </div>
+            </a>
+            <a href="{{ url_for('auth.profile') }}" class="btn btn-outline-secondary fw-semibold py-3 d-flex align-items-center gap-3 text-start rounded-3">
+              <div class="rounded-circle d-flex align-items-center justify-content-center" style="width:40px;height:40px;flex-shrink:0;background:rgba(100,116,139,0.1);">
+                <i class="bi bi-person-circle fs-5 text-secondary"></i>
+              </div>
+              <div>
+                <div class="fw-bold text-dark">View Profile</div>
+                <small class="text-muted">Update your information</small>
+              </div>
+            </a>
+          </div>
+        </div>
+      </div>
+
+      {# Motivational Quote Card #}
+      <div class="card border-0 shadow-sm overflow-hidden" style="background: linear-gradient(135deg, #16a34a 0%, #15803d 100%);">
+        <div class="card-body p-4 text-white position-relative">
+          <div class="position-absolute top-0 end-0 opacity-10 p-2" style="font-size:5rem; line-height:1;">
+            <i class="bi bi-chat-quote-fill"></i>
+          </div>
+          <div class="position-relative">
+            <div class="mb-3">
+              <i class="bi bi-quote fs-2 opacity-75"></i>
+            </div>
+            <p class="fs-6 fw-semibold lh-base mb-3 fst-italic">
+              "The best way to find yourself is to lose yourself in the service of others."
+            </p>
+            <p class="small opacity-75 mb-3">— Mahatma Gandhi</p>
+            <hr class="border-white opacity-25 my-3">
+            <div class="d-flex align-items-center gap-2">
+              <i class="bi bi-lightbulb-fill text-warning"></i>
+              <small class="fw-semibold opacity-90">Volunteer Tip</small>
+            </div>
+            <p class="small opacity-80 mb-0 mt-1">
+              Always confirm pickup time with the donor and carry appropriate containers for safe food transport.
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>{# /row #}
+</div>
+{% endblock %}

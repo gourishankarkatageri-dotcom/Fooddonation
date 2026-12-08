@@ -1,0 +1,420 @@
+{% extends "base.html" %}
+
+{% block title %}Manage Donations – FoodShare Admin{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-4 py-4">
+
+  {# ── Page Header ───────────────────────────────────────────────── #}
+  <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-4">
+    <div>
+      <span class="section-badge">
+        <i class="bi bi-shield-lock-fill me-1"></i>Admin Panel
+      </span>
+      <h1 class="section-title mb-0">Manage Donations</h1>
+      <p class="section-subtitle mb-0">Review, filter, and moderate all food donation listings</p>
+    </div>
+    <a href="{{ url_for('admin.dashboard') }}" class="btn btn-outline-secondary rounded-pill px-3">
+      <i class="bi bi-arrow-left me-1"></i>Back to Dashboard
+    </a>
+  </div>
+
+  {# ── Flash Messages ────────────────────────────────────────────── #}
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      {% for category, message in messages %}
+        <div class="alert alert-{{ 'danger' if category == 'error' else category }} alert-dismissible fade show rounded-3" role="alert">
+          <i class="bi bi-{{ 'exclamation-triangle' if category in ['error','danger'] else 'check-circle' }}-fill me-2"></i>
+          {{ message }}
+          <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+      {% endfor %}
+    {% endif %}
+  {% endwith %}
+
+  {# ── Summary Stats Bar ─────────────────────────────────────────── #}
+  <div class="row g-3 mb-4">
+
+    <div class="col-6 col-sm-3">
+      <div class="stat-card dashboard-card border-0 shadow-sm">
+        <div class="card-body py-3 px-3 d-flex align-items-center gap-2">
+          <div class="rounded-3 p-2 flex-shrink-0" style="background:rgba(37,99,235,.1);">
+            <i class="bi bi-box-seam-fill" style="color:#2563eb;"></i>
+          </div>
+          <div>
+            <div class="fw-bold fs-5 lh-1">{{ donations.total }}</div>
+            <div class="text-muted" style="font-size:.74rem;">Total Showing</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-6 col-sm-3">
+      <div class="stat-card dashboard-card border-0 shadow-sm">
+        <div class="card-body py-3 px-3 d-flex align-items-center gap-2">
+          <div class="rounded-3 p-2 flex-shrink-0" style="background:rgba(22,163,74,.1);">
+            <i class="bi bi-lightning-charge-fill" style="color:#16a34a;"></i>
+          </div>
+          <div>
+            <div class="fw-bold fs-5 lh-1">
+              {{ donations.items | selectattr('status', 'equalto', 'posted') | list | length }}
+            </div>
+            <div class="text-muted" style="font-size:.74rem;">Posted / Available</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-6 col-sm-3">
+      <div class="stat-card dashboard-card border-0 shadow-sm">
+        <div class="card-body py-3 px-3 d-flex align-items-center gap-2">
+          <div class="rounded-3 p-2 flex-shrink-0" style="background:rgba(37,99,235,.1);">
+            <i class="bi bi-check2-circle" style="color:#2563eb;"></i>
+          </div>
+          <div>
+            <div class="fw-bold fs-5 lh-1">
+              {{ donations.items | selectattr('status', 'equalto', 'accepted') | list | length }}
+            </div>
+            <div class="text-muted" style="font-size:.74rem;">Accepted</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-6 col-sm-3">
+      <div class="stat-card dashboard-card border-0 shadow-sm">
+        <div class="card-body py-3 px-3 d-flex align-items-center gap-2">
+          <div class="rounded-3 p-2 flex-shrink-0" style="background:rgba(239,68,68,.1);">
+            <i class="bi bi-clock-history" style="color:#ef4444;"></i>
+          </div>
+          <div>
+            <div class="fw-bold fs-5 lh-1">
+              {{ donations.items | selectattr('status', 'equalto', 'expired') | list | length }}
+            </div>
+            <div class="text-muted" style="font-size:.74rem;">Expired</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  {# ── Filter Bar ────────────────────────────────────────────────── #}
+  <div class="dashboard-card border-0 shadow-sm mb-4">
+    <div class="card-body px-4 py-3">
+      <form method="get" action="{{ url_for('admin.manage_donations') }}" id="filterForm">
+        <div class="row g-2 align-items-end">
+
+          {# Search #}
+          <div class="col-12 col-md-3">
+            <label for="search" class="form-label small fw-semibold text-muted mb-1">Search</label>
+            <div class="input-group">
+              <span class="input-group-text bg-light border-end-0">
+                <i class="bi bi-search text-muted"></i>
+              </span>
+              <input type="text" class="form-control border-start-0 ps-0 rounded-end-3"
+                     id="search" name="search"
+                     value="{{ search or '' }}"
+                     placeholder="Food, donor, NGO or volunteer…">
+            </div>
+          </div>
+
+          {# Status Filter #}
+          <div class="col-6 col-md-2">
+            <label for="status_filter" class="form-label small fw-semibold text-muted mb-1">Status</label>
+            <select class="form-select rounded-3" id="status_filter" name="status">
+              <option value="">All Status</option>
+              <option value="posted"     {{ 'selected' if status_filter == 'posted' }}>Posted</option>
+              <option value="accepted"   {{ 'selected' if status_filter == 'accepted' }}>Accepted</option>
+              <option value="picked_up"  {{ 'selected' if status_filter == 'picked_up' }}>Picked Up</option>
+              <option value="delivered"  {{ 'selected' if status_filter == 'delivered' }}>Delivered</option>
+              <option value="completed"  {{ 'selected' if status_filter == 'completed' }}>Completed</option>
+              <option value="expired"    {{ 'selected' if status_filter == 'expired' }}>Expired</option>
+              <option value="cancelled"  {{ 'selected' if status_filter == 'cancelled' }}>Cancelled</option>
+            </select>
+          </div>
+
+          {# Collector Role Filter #}
+          <div class="col-6 col-md-2">
+            <label for="collector_role" class="form-label small fw-semibold text-muted mb-1">Collector</label>
+            <select class="form-select rounded-3" id="collector_role" name="collector_role">
+              <option value="">All Collectors</option>
+              <option value="unassigned" {{ 'selected' if collector_role == 'unassigned' }}>Unassigned</option>
+              <option value="ngo"        {{ 'selected' if collector_role == 'ngo' }}>Assigned to NGO</option>
+              <option value="volunteer"  {{ 'selected' if collector_role == 'volunteer' }}>Assigned to Volunteer</option>
+            </select>
+          </div>
+
+          {# City Filter #}
+          <div class="col-6 col-md-2">
+            <label for="city_filter" class="form-label small fw-semibold text-muted mb-1">City</label>
+            <input type="text" class="form-control rounded-3"
+                   id="city_filter" name="city"
+                   value="{{ city_filter or '' }}"
+                   placeholder="e.g. Bagalkote">
+          </div>
+
+          {# Actions #}
+          <div class="col-12 col-md-3 d-flex gap-2">
+            <button type="submit" class="btn btn-primary rounded-3 px-4 fw-semibold flex-shrink-0">
+              <i class="bi bi-funnel-fill me-1"></i>Apply
+            </button>
+            <a href="{{ url_for('admin.manage_donations') }}" class="btn btn-outline-secondary rounded-3 px-3">
+              <i class="bi bi-arrow-counterclockwise me-1"></i>Reset
+            </a>
+            {% if status_filter or search or city_filter %}
+              <span class="align-self-center text-muted small ms-1">
+                <i class="bi bi-funnel-fill me-1 text-warning"></i>Filtered
+              </span>
+            {% endif %}
+          </div>
+
+        </div>
+      </form>
+    </div>
+  </div>
+
+  {# ── Donations Table ───────────────────────────────────────────── #}
+  <div class="dashboard-card border-0 shadow-sm">
+    <div class="card-body p-0">
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0" id="donationsTable">
+          <thead class="table-light">
+            <tr>
+              <th class="px-4 py-3 text-muted small fw-semibold" style="width:60px;">#</th>
+              <th class="py-3 text-muted small fw-semibold">Food Item</th>
+              <th class="py-3 text-muted small fw-semibold d-none d-md-table-cell">Category</th>
+              <th class="py-3 text-muted small fw-semibold">Donor</th>
+              <th class="py-3 text-muted small fw-semibold d-none d-lg-table-cell">Acceptor</th>
+              <th class="py-3 text-muted small fw-semibold d-none d-lg-table-cell">City</th>
+              <th class="py-3 text-muted small fw-semibold">Status</th>
+              <th class="py-3 text-muted small fw-semibold d-none d-xl-table-cell">Deadline</th>
+              <th class="py-3 pe-4 text-muted small fw-semibold text-end">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for donation in donations.items %}
+            <tr id="donation-row-{{ donation.id }}">
+
+              {# ID #}
+              <td class="px-4 py-3 text-muted small">#{{ donation.id }}</td>
+
+              {# Food Name + veg/non-veg badge #}
+              <td class="py-3">
+                <div class="fw-semibold small">{{ donation.food_name | truncate(28, true, '…') }}</div>
+                <div class="mt-1">
+                  {% if donation.food_type in ('veg', 'vegetarian', 'vegan') %}
+                    <span class="badge-veg">
+                      <i class="bi bi-circle-fill me-1" style="font-size:.45rem;"></i>{{ donation.food_type | title }}
+                    </span>
+                  {% elif donation.food_type in ('non-veg', 'non_vegetarian') %}
+                    <span class="badge-nonveg">
+                      <i class="bi bi-circle-fill me-1" style="font-size:.45rem;"></i>Non-Veg
+                    </span>
+                  {% endif %}
+                </div>
+              </td>
+
+              {# Category #}
+              <td class="py-3 d-none d-md-table-cell">
+                <span class="info-badge">{{ donation.category_display }}</span>
+              </td>
+
+              {# Donor #}
+              <td class="py-3">
+                {% if donation.donor %}
+                  <div class="d-flex align-items-center gap-2">
+                    <span class="user-avatar-sm rounded-circle d-flex align-items-center justify-content-center fw-bold flex-shrink-0"
+                          style="width:30px;height:30px;font-size:.7rem;background:#dbeafe;color:#2563eb;">
+                      {{ donation.donor.name[0].upper() }}
+                    </span>
+                    <span class="small">{{ donation.donor.name | truncate(16, true, '…') }}</span>
+                  </div>
+                {% else %}
+                  <span class="text-muted small">—</span>
+                {% endif %}
+              </td>
+
+              {# Acceptor (NGO / Volunteer) #}
+              <td class="py-3 d-none d-lg-table-cell">
+                {% if donation.acceptor %}
+                  <div class="d-flex align-items-center gap-2">
+                    <span class="user-avatar-sm rounded-circle d-flex align-items-center justify-content-center fw-bold flex-shrink-0"
+                          style="width:30px;height:30px;font-size:.7rem;background:{{ '#fef3c7;color:#d97706' if donation.acceptor.role == 'ngo' else '#dcfce7;color:#16a34a' }};">
+                      {{ donation.acceptor.name[0].upper() }}
+                    </span>
+                    <div>
+                      <div class="small fw-semibold">{{ (donation.acceptor.organisation_name or donation.acceptor.name) | truncate(18, true, '…') }}</div>
+                      <span class="badge {{ 'bg-warning text-dark' if donation.acceptor.role == 'ngo' else 'bg-success' }}" style="font-size:.65rem;">
+                        {{ donation.acceptor.role | upper }}
+                      </span>
+                    </div>
+                  </div>
+                {% else %}
+                  <span class="badge bg-light text-muted border small">Unclaimed</span>
+                {% endif %}
+              </td>
+
+              {# City #}
+              <td class="py-3 d-none d-lg-table-cell">
+                <span class="text-muted small">
+                  {% if donation.city %}
+                    <i class="bi bi-geo-alt me-1"></i>{{ donation.city }}
+                  {% else %}—{% endif %}
+                </span>
+              </td>
+
+              {# Status Badge #}
+              <td class="py-3">
+                {% if donation.status in ('available', 'posted') %}
+                  <span class="badge bg-info bg-opacity-15 text-info rounded-pill fw-semibold px-3">
+                    <i class="bi bi-megaphone me-1"></i>Posted
+                  </span>
+                {% elif donation.status == 'accepted' %}
+                  <span class="badge bg-warning bg-opacity-20 text-warning rounded-pill fw-semibold px-3">
+                    <i class="bi bi-hand-thumbs-up me-1"></i>Accepted
+                  </span>
+                {% elif donation.status == 'picked_up' %}
+                  <span class="badge bg-primary bg-opacity-15 text-primary rounded-pill fw-semibold px-3">
+                    <i class="bi bi-truck me-1"></i>Picked Up
+                  </span>
+                {% elif donation.status == 'delivered' %}
+                  <span class="badge bg-success bg-opacity-15 text-success rounded-pill fw-semibold px-3">
+                    <i class="bi bi-box-seam me-1"></i>Delivered
+                  </span>
+                {% elif donation.status == 'completed' %}
+                  <span class="badge bg-success text-white rounded-pill fw-semibold px-3">
+                    <i class="bi bi-check2-all me-1"></i>Completed
+                  </span>
+                {% elif donation.status == 'expired' %}
+                  <span class="badge bg-danger bg-opacity-15 text-danger rounded-pill fw-semibold px-3">
+                    <i class="bi bi-clock-history me-1"></i>Expired
+                  </span>
+                {% elif donation.status == 'cancelled' %}
+                  <span class="badge bg-warning bg-opacity-20 text-warning rounded-pill fw-semibold px-3">
+                    <i class="bi bi-x-circle me-1"></i>Cancelled
+                  </span>
+                {% else %}
+                  <span class="badge bg-light text-muted rounded-pill fw-semibold px-3">
+                    {{ donation.status | title }}
+                  </span>
+                {% endif %}
+              </td>
+
+              {# Deadline #}
+              <td class="py-3 d-none d-xl-table-cell">
+                {% if donation.expiry_date or donation.deadline %}
+                  {% set deadline = donation.expiry_date or donation.deadline %}
+                  <span class="deadline-info small">
+                    <i class="bi bi-calendar-event me-1"></i>
+                    {{ deadline.strftime('%d %b %Y') }}
+                  </span>
+                {% else %}
+                  <span class="text-muted small">—</span>
+                {% endif %}
+              </td>
+
+              {# Actions #}
+              <td class="py-3 pe-4 text-end">
+                <div class="d-flex justify-content-end gap-1">
+
+                  {# View Details & Match Controls #}
+                  <a href="{{ url_for('admin.donation_detail', donation_id=donation.id) }}"
+                     class="btn btn-sm btn-outline-primary rounded-3 px-2"
+                     title="View Match & Assign">
+                    <i class="bi bi-eye"></i>
+                    <span class="d-none d-xl-inline ms-1">Manage</span>
+                  </a>
+
+                  {# Delete Donation #}
+                  <form method="post" action="{{ url_for('admin.delete_donation', donation_id=donation.id) }}"
+                        class="d-inline" id="deleteForm-{{ donation.id }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit"
+                            class="btn btn-sm btn-outline-danger rounded-3 px-2"
+                            title="Delete Donation"
+                            onclick="return confirm('⚠️ Delete donation #{{ donation.id }} – {{ donation.food_name | replace("'", "\\'") }}?\n\nThis action cannot be undone.')">
+                      <i class="bi bi-trash3"></i>
+                    </button>
+                  </form>
+
+                </div>
+              </td>
+
+            </tr>
+            {% else %}
+            <tr>
+              <td colspan="9" class="text-center py-5 text-muted">
+                <i class="bi bi-box-seam fs-1 d-block mb-2 opacity-25"></i>
+                <span class="fw-semibold d-block">No donations found</span>
+                <span class="small">Try adjusting your filters or search term.</span>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    {# ── Pagination ───────────────────────────────────────────────── #}
+    {% if donations.pages > 1 %}
+    <div class="card-footer bg-transparent border-top d-flex align-items-center justify-content-between flex-wrap gap-2 px-4 py-3">
+      <div class="text-muted small">
+        Showing {{ donations.per_page * (donations.page - 1) + 1 }}–{{ [donations.per_page * donations.page, donations.total] | min }}
+        of {{ donations.total }} donation{{ 's' if donations.total != 1 }}
+      </div>
+      <nav aria-label="Donations pagination">
+        <ul class="pagination pagination-sm mb-0 gap-1">
+
+          {# Previous #}
+          <li class="page-item {{ 'disabled' if not donations.has_prev }}">
+            <a class="page-link rounded-3 border-0"
+               href="{{ url_for('admin.manage_donations', page=donations.prev_num, search=search, status=status_filter, city=city_filter) if donations.has_prev else '#' }}"
+               aria-label="Previous">
+              <i class="bi bi-chevron-left"></i>
+            </a>
+          </li>
+
+          {# Page Numbers #}
+          {% for page_num in donations.iter_pages(left_edge=1, right_edge=1, left_current=2, right_current=2) %}
+            {% if page_num %}
+              <li class="page-item {{ 'active' if page_num == donations.page }}">
+                <a class="page-link rounded-3 border-0"
+                   href="{{ url_for('admin.manage_donations', page=page_num, search=search, status=status_filter, city=city_filter) }}">
+                  {{ page_num }}
+                </a>
+              </li>
+            {% else %}
+              <li class="page-item disabled">
+                <span class="page-link border-0">…</span>
+              </li>
+            {% endif %}
+          {% endfor %}
+
+          {# Next #}
+          <li class="page-item {{ 'disabled' if not donations.has_next }}">
+            <a class="page-link rounded-3 border-0"
+               href="{{ url_for('admin.manage_donations', page=donations.next_num, search=search, status=status_filter, city=city_filter) if donations.has_next else '#' }}"
+               aria-label="Next">
+              <i class="bi bi-chevron-right"></i>
+            </a>
+          </li>
+
+        </ul>
+      </nav>
+    </div>
+    {% endif %}
+
+  </div>{# /dashboard-card #}
+</div>{# /container-fluid #}
+{% endblock %}
+
+
+{% block scripts %}
+<script>
+/* Auto-submit filter form on select change */
+document.querySelectorAll('#filterForm select').forEach(sel => {
+  sel.addEventListener('change', () => document.getElementById('filterForm').submit());
+});
+</script>
+{% endblock %}

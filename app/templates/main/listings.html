@@ -1,0 +1,490 @@
+{% extends "base.html" %}
+
+{% block title %}Browse Food Donations – FoodShare{% endblock %}
+
+{% block content %}
+
+<!-- Page Header -->
+<section class="bg-light border-bottom py-4">
+  <div class="container">
+    <div class="row align-items-center">
+      <div class="col-md-7">
+        <nav aria-label="breadcrumb">
+          <ol class="breadcrumb mb-1">
+            <li class="breadcrumb-item"><a href="{{ url_for('main.index') }}" class="text-decoration-none">Home</a></li>
+            <li class="breadcrumb-item active" aria-current="page">Browse Donations</li>
+          </ol>
+        </nav>
+        <h1 class="fw-bold mb-1 fs-3">Available Food Donations</h1>
+        <p class="text-muted mb-0">
+          {% if donations.total %}
+            Showing <strong>{{ donations.total }}</strong> donation{{ 's' if donations.total != 1 }} available near you.
+          {% else %}
+            No donations found matching your criteria.
+          {% endif %}
+        </p>
+      </div>
+      <div class="col-md-5 text-md-end mt-3 mt-md-0">
+        {% if current_user.is_authenticated and current_user.role == 'donor' %}
+          <a href="{{ url_for('donor.add_donation') }}" class="btn btn-primary">
+            <i class="bi bi-plus-circle me-1"></i> Post a Donation
+          </a>
+        {% elif not current_user.is_authenticated %}
+          <a href="{{ url_for('auth.register') }}" class="btn btn-outline-primary me-2">Join FoodShare</a>
+          <a href="{{ url_for('auth.login') }}" class="btn btn-primary">Login</a>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Main Content -->
+<section class="py-4">
+  <div class="container">
+    <div class="row g-4">
+
+      <!-- ===== Filter Sidebar ===== -->
+      <div class="col-lg-3">
+        <!-- Mobile: collapsible toggle -->
+        <div class="d-lg-none mb-3">
+          <button class="btn btn-outline-secondary w-100" type="button"
+                  data-bs-toggle="collapse" data-bs-target="#filterSidebar" aria-expanded="false">
+            <i class="bi bi-funnel me-2"></i>Filters &amp; Search
+          </button>
+        </div>
+
+        <div class="collapse d-lg-block" id="filterSidebar">
+          <div class="card border-0 shadow-sm rounded-3 sticky-lg-top" style="top: 80px;">
+            <div class="card-header bg-white border-bottom py-3 rounded-top-3">
+              <h6 class="fw-bold mb-0 d-flex align-items-center">
+                <i class="bi bi-funnel-fill text-primary me-2"></i>Filter Donations
+              </h6>
+            </div>
+            <div class="card-body p-3">
+              <form method="GET" action="{{ url_for('main.listings') }}" id="filterForm">
+
+                <!-- Search -->
+                <div class="mb-3">
+                  <label class="form-label small fw-semibold text-muted text-uppercase" style="letter-spacing:.05em;">
+                    Search
+                  </label>
+                  <div class="input-group input-group-sm">
+                    <span class="input-group-text bg-white border-end-0">
+                      <i class="bi bi-search text-muted"></i>
+                    </span>
+                    <input type="text" name="q" class="form-control border-start-0 ps-0"
+                           placeholder="Food name…"
+                           value="{{ request.args.get('q', '') }}">
+                  </div>
+                </div>
+
+                <hr class="my-2">
+
+                <!-- City -->
+                <div class="mb-3">
+                  <label class="form-label small fw-semibold text-muted text-uppercase" style="letter-spacing:.05em;">
+                    City
+                  </label>
+                  <div class="input-group input-group-sm">
+                    <span class="input-group-text bg-white border-end-0">
+                      <i class="bi bi-geo-alt text-muted"></i>
+                    </span>
+                    <input type="text" name="city" class="form-control border-start-0 ps-0"
+                           placeholder="Enter city…"
+                           value="{{ request.args.get('city', '') }}">
+                  </div>
+                </div>
+
+                <hr class="my-2">
+
+                <!-- Category -->
+                <div class="mb-3">
+                  <label class="form-label small fw-semibold text-muted text-uppercase" style="letter-spacing:.05em;">
+                    Category
+                  </label>
+                  <select name="category" class="form-select form-select-sm">
+                    <option value="">All Categories</option>
+                    {% set categories = [
+                      ('cooked', 'Cooked Meal'),
+                      ('raw', 'Raw Ingredients'),
+                      ('packaged', 'Packaged Food'),
+                      ('bakery', 'Bakery / Sweets'),
+                      ('dairy', 'Dairy Products'),
+                      ('fruits_veg', 'Fruits & Vegetables'),
+                      ('other', 'Other')
+                    ] %}
+                    {% for val, label in categories %}
+                      <option value="{{ val }}" {% if request.args.get('category') == val %}selected{% endif %}>
+                        {{ label }}
+                      </option>
+                    {% endfor %}
+                  </select>
+                </div>
+
+                <hr class="my-2">
+
+                <!-- Food Type -->
+                <div class="mb-3">
+                  <label class="form-label small fw-semibold text-muted text-uppercase" style="letter-spacing:.05em;">
+                    Food Type
+                  </label>
+                  <div class="d-flex flex-column gap-2">
+                    <div class="form-check">
+                      <input class="form-check-input" type="radio" name="food_type" id="typeAll"
+                             value="" {% if not request.args.get('food_type') %}checked{% endif %}>
+                      <label class="form-check-label small" for="typeAll">All Types</label>
+                    </div>
+                    <div class="form-check">
+                      <input class="form-check-input" type="radio" name="food_type" id="typeVeg"
+                             value="veg" {% if request.args.get('food_type') == 'veg' %}checked{% endif %}>
+                      <label class="form-check-label small" for="typeVeg">
+                        <span class="badge-veg me-1">🥦</span> Vegetarian
+                      </label>
+                    </div>
+                    <div class="form-check">
+                      <input class="form-check-input" type="radio" name="food_type" id="typeNonVeg"
+                             value="non-veg" {% if request.args.get('food_type') == 'non-veg' %}checked{% endif %}>
+                      <label class="form-check-label small" for="typeNonVeg">
+                        <span class="badge-nonveg me-1">🍗</span> Non-Vegetarian
+                      </label>
+                    </div>
+                    <div class="form-check">
+                      <input class="form-check-input" type="radio" name="food_type" id="typeVegan"
+                             value="vegan" {% if request.args.get('food_type') == 'vegan' %}checked{% endif %}>
+                      <label class="form-check-label small" for="typeVegan">
+                        <span class="me-1">🌱</span> Vegan
+                      </label>
+                    </div>
+                  </div>
+                </div>
+
+                <hr class="my-2">
+
+                <!-- Sort -->
+                <div class="mb-3">
+                  <label class="form-label small fw-semibold text-muted text-uppercase" style="letter-spacing:.05em;">
+                    Sort By
+                  </label>
+                  <select name="sort" class="form-select form-select-sm">
+                    <option value="deadline" {% if request.args.get('sort', 'deadline') == 'deadline' %}selected{% endif %}>
+                      Deadline (Soonest)
+                    </option>
+                    <option value="newest" {% if request.args.get('sort') == 'newest' %}selected{% endif %}>
+                      Newest First
+                    </option>
+                    <option value="serves" {% if request.args.get('sort') == 'serves' %}selected{% endif %}>
+                      Serves Most People
+                    </option>
+                  </select>
+                </div>
+
+                <!-- Actions -->
+                <div class="d-grid gap-2">
+                  <button type="submit" class="btn btn-primary btn-sm">
+                    <i class="bi bi-search me-1"></i>Apply Filters
+                  </button>
+                  <a href="{{ url_for('main.listings') }}" class="btn btn-outline-secondary btn-sm">
+                    <i class="bi bi-x-circle me-1"></i>Clear All
+                  </a>
+                </div>
+
+              </form>
+            </div>
+
+            <!-- Active filter chips -->
+            {% set active_filters = [] %}
+            {% if request.args.get('q') %}{% set _ = active_filters.append(('q', request.args.get('q'))) %}{% endif %}
+            {% if request.args.get('city') %}{% set _ = active_filters.append(('city', request.args.get('city'))) %}{% endif %}
+            {% if request.args.get('category') %}{% set _ = active_filters.append(('category', request.args.get('category'))) %}{% endif %}
+            {% if request.args.get('food_type') %}{% set _ = active_filters.append(('food_type', request.args.get('food_type'))) %}{% endif %}
+            {% if active_filters %}
+            <div class="card-footer bg-light rounded-bottom-3 p-3">
+              <p class="small text-muted mb-2 fw-semibold">Active Filters:</p>
+              <div class="d-flex flex-wrap gap-1">
+                {% for key, val in active_filters %}
+                  <span class="badge bg-primary bg-opacity-10 text-primary border border-primary border-opacity-25 fw-normal">
+                    {{ val }}
+                  </span>
+                {% endfor %}
+              </div>
+            </div>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+      <!-- /Filter Sidebar -->
+
+      <!-- ===== Donation Cards Grid ===== -->
+      <div class="col-lg-9">
+
+        <!-- Toolbar -->
+        <div class="d-flex align-items-center justify-content-between mb-3 flex-wrap gap-2">
+          <div class="d-flex align-items-center gap-2">
+            <span class="badge bg-success bg-opacity-15 text-success border border-success border-opacity-25 fw-normal px-3 py-2">
+              <i class="bi bi-check-circle me-1"></i>
+              {{ donations.total }} result{{ 's' if donations.total != 1 }}
+            </span>
+            <a href="{{ url_for('main.map_view') }}" class="btn btn-sm btn-outline-secondary">
+              <i class="bi bi-map me-1"></i>Map View
+            </a>
+          </div>
+          <div class="d-flex gap-2 align-items-center">
+            <span class="text-muted small">View:</span>
+            <button class="btn btn-sm btn-outline-secondary active" id="gridViewBtn" title="Grid">
+              <i class="bi bi-grid-3x3-gap"></i>
+            </button>
+            <button class="btn btn-sm btn-outline-secondary" id="listViewBtn" title="List">
+              <i class="bi bi-list-ul"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- Cards -->
+        {% if donations.items %}
+          <div class="row g-4" id="donationsGrid">
+            {% for donation in donations.items %}
+            <div class="col-sm-6 col-xl-4">
+              <div class="donation-card h-100 d-flex flex-column position-relative">
+
+                <!-- Food Type Badge (top-right ribbon) -->
+                <div class="position-absolute top-0 end-0 m-2 z-1">
+                  {% if donation.food_type == 'veg' %}
+                    <span class="badge bg-success bg-opacity-90 text-white">🥦 Veg</span>
+                  {% elif donation.food_type == 'non-veg' %}
+                    <span class="badge bg-danger bg-opacity-90 text-white">🍗 Non-Veg</span>
+                  {% elif donation.food_type == 'vegan' %}
+                    <span class="badge bg-success bg-opacity-90 text-white">🌱 Vegan</span>
+                  {% else %}
+                    <span class="badge bg-secondary text-white">{{ donation.food_type | title }}</span>
+                  {% endif %}
+                </div>
+
+                <!-- Card Header (category color strip) -->
+                <div class="donation-card-header">
+                  <div class="d-flex align-items-center gap-2">
+                    <span class="fs-2">
+                      {% if donation.category == 'cooked' %}🍲
+                      {% elif donation.category == 'raw' %}🥕
+                      {% elif donation.category == 'packaged' %}📦
+                      {% elif donation.category == 'bakery' %}🍞
+                      {% elif donation.category == 'dairy' %}🥛
+                      {% elif donation.category == 'fruits_veg' %}🍎
+                      {% else %}🥗{% endif %}
+                    </span>
+                    <div>
+                      <span class="badge bg-primary bg-opacity-15 text-primary fw-normal text-capitalize">
+                        {{ donation.category | replace('_', ' ') }}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Card Body -->
+                <div class="donation-card-body flex-grow-1 d-flex flex-column">
+                  <h5 class="fw-bold mb-1 text-dark" title="{{ donation.food_name }}">
+                    {{ donation.food_name | truncate(40) }}
+                  </h5>
+
+                  {% if donation.description %}
+                  <p class="text-muted small mb-2 flex-grow-1">
+                    {{ donation.description | truncate(80) }}
+                  </p>
+                  {% else %}
+                  <p class="text-muted small mb-2 fst-italic flex-grow-1">No description provided.</p>
+                  {% endif %}
+
+                  <!-- Info Badges -->
+                  <div class="d-flex flex-wrap gap-1 mb-2">
+                    <span class="info-badge">
+                      <i class="bi bi-box-seam me-1"></i>{{ donation.quantity }} {{ donation.unit or 'units' }}
+                    </span>
+                    <span class="info-badge">
+                      <i class="bi bi-people me-1"></i>Serves {{ donation.serves_people }}
+                    </span>
+                  </div>
+
+                  <!-- Location -->
+                  <div class="d-flex align-items-center text-muted small mb-2">
+                    <i class="bi bi-geo-alt-fill text-danger me-1"></i>
+                    <span>{{ donation.city }}{% if donation.state %}, {{ donation.state }}{% endif %}</span>
+                  </div>
+
+                  <!-- Deadline -->
+                  <div class="deadline-info mb-3">
+                    <i class="bi bi-clock me-1"></i>
+                    <span>Expires: <strong>{{ donation.expiry_date.strftime('%d %b %Y, %I:%M %p') if donation.expiry_date else 'N/A' }}</strong></span>
+                  </div>
+
+                  <!-- Donor -->
+                  <div class="d-flex align-items-center justify-content-between">
+                    <div class="d-flex align-items-center gap-2">
+                      <span class="user-avatar-sm bg-primary text-white">
+                        {{ donation.donor.name[0].upper() if donation.donor and donation.donor.name else '?' }}
+                      </span>
+                      <span class="small text-muted">
+                        {{ donation.donor.name | truncate(18) if donation.donor else 'Anonymous' }}
+                      </span>
+                    </div>
+
+                    <!-- Action Button -->
+                    {% if current_user.is_authenticated and current_user.role == 'ngo' %}
+                      <a href="{{ url_for('ngo.donation_detail', donation_id=donation.id) }}"
+                         class="btn btn-primary btn-sm">
+                        View <i class="bi bi-arrow-right ms-1"></i>
+                      </a>
+                    {% elif current_user.is_authenticated and current_user.role == 'volunteer' %}
+                      <a href="{{ url_for('volunteer.donation_detail', donation_id=donation.id) }}"
+                         class="btn btn-primary btn-sm">
+                        View <i class="bi bi-arrow-right ms-1"></i>
+                      </a>
+                    {% elif current_user.is_authenticated and current_user.role == 'donor' and donation.donor_id == current_user.id %}
+                      <a href="{{ url_for('donor.donation_detail', donation_id=donation.id) }}"
+                         class="btn btn-outline-secondary btn-sm">
+                        Manage
+                      </a>
+                    {% elif not current_user.is_authenticated %}
+                      <a href="{{ url_for('auth.login', next=request.url) }}"
+                         class="btn btn-outline-primary btn-sm">
+                        <i class="bi bi-lock me-1"></i>Login to Claim
+                      </a>
+                    {% endif %}
+                  </div>
+                </div>
+
+                <!-- Urgency indicator: if expiry within 24h -->
+                {% if donation.expiry_date %}
+                  {% set hours_left = ((donation.expiry_date - now).total_seconds() / 3600) | int %}
+                  {% if hours_left <= 24 and hours_left > 0 %}
+                    <div class="card-footer bg-warning bg-opacity-10 border-top border-warning border-opacity-25 py-2 px-3">
+                      <small class="text-warning fw-semibold">
+                        <i class="bi bi-exclamation-triangle me-1"></i>Expires in ~{{ hours_left }}h – Act fast!
+                      </small>
+                    </div>
+                  {% endif %}
+                {% endif %}
+
+              </div>
+            </div>
+            {% endfor %}
+          </div>
+
+          <!-- Pagination -->
+          {% if donations.pages > 1 %}
+          <nav aria-label="Donations pagination" class="mt-5">
+            <ul class="pagination justify-content-center">
+
+              <!-- Prev -->
+              <li class="page-item {% if not donations.has_prev %}disabled{% endif %}">
+                <a class="page-link rounded-start-pill"
+                   href="{{ url_for('main.listings', page=donations.prev_num, q=request.args.get('q',''), city=request.args.get('city',''), category=request.args.get('category',''), food_type=request.args.get('food_type',''), sort=request.args.get('sort','')) if donations.has_prev else '#' }}"
+                   aria-label="Previous">
+                  <i class="bi bi-chevron-left"></i>
+                </a>
+              </li>
+
+              <!-- Pages -->
+              {% for page_num in donations.iter_pages(left_edge=1, right_edge=1, left_current=2, right_current=2) %}
+                {% if page_num %}
+                  <li class="page-item {% if page_num == donations.page %}active{% endif %}">
+                    <a class="page-link"
+                       href="{{ url_for('main.listings', page=page_num, q=request.args.get('q',''), city=request.args.get('city',''), category=request.args.get('category',''), food_type=request.args.get('food_type',''), sort=request.args.get('sort','')) }}">
+                      {{ page_num }}
+                    </a>
+                  </li>
+                {% else %}
+                  <li class="page-item disabled"><span class="page-link">…</span></li>
+                {% endif %}
+              {% endfor %}
+
+              <!-- Next -->
+              <li class="page-item {% if not donations.has_next %}disabled{% endif %}">
+                <a class="page-link rounded-end-pill"
+                   href="{{ url_for('main.listings', page=donations.next_num, q=request.args.get('q',''), city=request.args.get('city',''), category=request.args.get('category',''), food_type=request.args.get('food_type',''), sort=request.args.get('sort','')) if donations.has_next else '#' }}"
+                   aria-label="Next">
+                  <i class="bi bi-chevron-right"></i>
+                </a>
+              </li>
+            </ul>
+            <p class="text-center text-muted small">
+              Page {{ donations.page }} of {{ donations.pages }}
+              &nbsp;&bull;&nbsp; {{ donations.total }} total donation{{ 's' if donations.total != 1 }}
+            </p>
+          </nav>
+          {% endif %}
+
+        {% else %}
+          <!-- ===== Empty State ===== -->
+          <div class="text-center py-5 my-4">
+            <div class="mb-4" style="font-size: 5rem; opacity: .35;">🍽️</div>
+            <h3 class="fw-bold text-dark mb-2">No Donations Found</h3>
+            <p class="text-muted mb-4" style="max-width: 400px; margin: auto;">
+              {% if request.args %}
+                No donations match your current filters. Try adjusting or clearing them.
+              {% else %}
+                There are no active food donations at the moment. Check back soon!
+              {% endif %}
+            </p>
+            <div class="d-flex gap-3 justify-content-center flex-wrap">
+              {% if request.args %}
+                <a href="{{ url_for('main.listings') }}" class="btn btn-primary">
+                  <i class="bi bi-x-circle me-1"></i>Clear Filters
+                </a>
+              {% endif %}
+              {% if current_user.is_authenticated and current_user.role == 'donor' %}
+                <a href="{{ url_for('donor.add_donation') }}" class="btn btn-success">
+                  <i class="bi bi-plus-circle me-1"></i>Donate Food
+                </a>
+              {% elif not current_user.is_authenticated %}
+                <a href="{{ url_for('auth.register') }}" class="btn btn-outline-primary">
+                  <i class="bi bi-person-plus me-1"></i>Join & Donate
+                </a>
+              {% endif %}
+              <a href="{{ url_for('main.map_view') }}" class="btn btn-outline-secondary">
+                <i class="bi bi-map me-1"></i>Try Map View
+              </a>
+            </div>
+          </div>
+        {% endif %}
+
+      </div>
+      <!-- /Cards Grid -->
+    </div>
+  </div>
+</section>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  // Grid / List view toggle
+  const gridBtn = document.getElementById('gridViewBtn');
+  const listBtn = document.getElementById('listViewBtn');
+  const grid    = document.getElementById('donationsGrid');
+
+  if (gridBtn && listBtn && grid) {
+    listBtn.addEventListener('click', () => {
+      grid.classList.remove('row-cols-sm-2', 'row-cols-xl-3');
+      grid.querySelectorAll('.col-sm-6, .col-xl-4').forEach(col => {
+        col.className = 'col-12';
+      });
+      listBtn.classList.add('active');
+      gridBtn.classList.remove('active');
+    });
+
+    gridBtn.addEventListener('click', () => {
+      grid.querySelectorAll('.col-12').forEach(col => {
+        col.className = 'col-sm-6 col-xl-4';
+      });
+      gridBtn.classList.add('active');
+      listBtn.classList.remove('active');
+    });
+  }
+
+  // Auto-submit filter form on select/radio change
+  document.querySelectorAll('#filterForm select, #filterForm input[type="radio"]').forEach(el => {
+    el.addEventListener('change', () => {
+      document.getElementById('filterForm').submit();
+    });
+  });
+</script>
+{% endblock %}

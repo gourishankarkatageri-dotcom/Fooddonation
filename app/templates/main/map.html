@@ -1,0 +1,446 @@
+{% extends "base.html" %}
+
+{% block title %}Donation Map – FoodShare{% endblock %}
+
+{% block extra_css %}
+<!-- Leaflet CSS -->
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+      integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+<style>
+  #map {
+    height: 500px;
+    width: 100%;
+    border-radius: 0.75rem;
+    z-index: 1;
+  }
+
+  .donation-list-item {
+    border-left: 3px solid transparent;
+    transition: all .2s ease;
+    cursor: pointer;
+  }
+  .donation-list-item:hover,
+  .donation-list-item.active {
+    border-left-color: #2563eb;
+    background: #eff6ff;
+  }
+
+  .map-sidebar {
+    height: 500px;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: #cbd5e1 transparent;
+  }
+  .map-sidebar::-webkit-scrollbar { width: 5px; }
+  .map-sidebar::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+
+  .leaflet-popup-content-wrapper {
+    border-radius: 10px !important;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.12) !important;
+  }
+  .leaflet-popup-content { margin: 12px 16px; min-width: 200px; }
+  .map-popup-title { font-weight: 700; font-size: .95rem; margin-bottom: 4px; color: #1e293b; }
+  .map-popup-badge { font-size: .7rem; padding: 2px 7px; border-radius: 999px; }
+  .map-popup-row { font-size: .82rem; color: #64748b; display: flex; align-items: center; gap: 5px; margin-top: 3px; }
+  .map-popup-btn {
+    display: block; margin-top: 10px; text-align: center; padding: 5px 12px;
+    background: #2563eb; color: #fff; border-radius: 6px; text-decoration: none;
+    font-size: .82rem; font-weight: 600; transition: background .15s;
+  }
+  .map-popup-btn:hover { background: #1d4ed8; color: #fff; }
+
+  .locate-btn {
+    position: absolute;
+    top: 80px;
+    left: 10px;
+    z-index: 1000;
+    background: white;
+    border: 2px solid rgba(0,0,0,0.2);
+    border-radius: 4px;
+    padding: 5px 8px;
+    cursor: pointer;
+    font-size: 1.1rem;
+    line-height: 1;
+    box-shadow: 0 1px 5px rgba(0,0,0,0.2);
+    transition: background .15s;
+  }
+  .locate-btn:hover { background: #f1f5f9; }
+
+  #mapContainer { position: relative; }
+
+  @media (max-width: 991.98px) {
+    #map { height: 360px; border-radius: .5rem; }
+    .map-sidebar { height: 300px; }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+
+<!-- Page Header -->
+<section class="bg-light border-bottom py-4">
+  <div class="container">
+    <div class="row align-items-center">
+      <div class="col-md-8">
+        <nav aria-label="breadcrumb">
+          <ol class="breadcrumb mb-1">
+            <li class="breadcrumb-item"><a href="{{ url_for('main.index') }}" class="text-decoration-none">Home</a></li>
+            <li class="breadcrumb-item active">Donation Map</li>
+          </ol>
+        </nav>
+        <h1 class="fw-bold mb-1 fs-3">
+          <i class="bi bi-map text-primary me-2"></i>Live Donation Map
+        </h1>
+        <p class="text-muted mb-0">
+          Explore nearby food donations on an interactive map. Click any marker for details.
+        </p>
+      </div>
+      <div class="col-md-4 text-md-end mt-3 mt-md-0">
+        <a href="{{ url_for('main.listings') }}" class="btn btn-outline-primary">
+          <i class="bi bi-grid-3x3-gap me-1"></i>Grid View
+        </a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Map + Sidebar -->
+<section class="py-4">
+  <div class="container-fluid px-3 px-lg-4">
+    <div class="row g-3">
+
+      <!-- ===== Left Sidebar: Donation List ===== -->
+      <div class="col-lg-3 order-lg-1 order-2">
+        <div class="card border-0 shadow-sm rounded-3 h-100">
+          <div class="card-header bg-white border-bottom py-3">
+            <h6 class="fw-bold mb-0">
+              <i class="bi bi-list-ul text-primary me-2"></i>Nearby Donations
+            </h6>
+            <p class="text-muted small mb-0 mt-1" id="sidebarCount">Loading…</p>
+          </div>
+          <div class="map-sidebar" id="donationListSidebar">
+            <!-- JS will populate this -->
+            <div class="p-4 text-center text-muted" id="sidebarLoading">
+              <div class="spinner-border spinner-border-sm text-primary mb-2" role="status"></div>
+              <br><small>Fetching donations…</small>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== Map ===== -->
+      <div class="col-lg-9 order-lg-2 order-1">
+        <div id="mapContainer">
+          <div id="map"></div>
+          <!-- Locate Me Button (inside map container, positioned via CSS absolute) -->
+          <button class="locate-btn" id="locateBtn" title="Find my location">
+            📍
+          </button>
+        </div>
+
+        <!-- Legend -->
+        <div class="d-flex flex-wrap align-items-center gap-3 mt-3 px-1">
+          <span class="small text-muted fw-semibold">Legend:</span>
+          <span class="d-flex align-items-center gap-1 small">
+            <span style="width:12px;height:12px;background:#16a34a;border-radius:50%;display:inline-block;"></span> Vegetarian
+          </span>
+          <span class="d-flex align-items-center gap-1 small">
+            <span style="width:12px;height:12px;background:#dc2626;border-radius:50%;display:inline-block;"></span> Non-Vegetarian
+          </span>
+          <span class="d-flex align-items-center gap-1 small">
+            <span style="width:12px;height:12px;background:#2563eb;border-radius:50%;display:inline-block;"></span> Other / Vegan
+          </span>
+          <span class="d-flex align-items-center gap-1 small">
+            <span style="width:12px;height:12px;background:#f59e0b;border-radius:50%;display:inline-block;"></span> Your Location
+          </span>
+          <span class="ms-auto text-muted small" id="lastUpdated"></span>
+        </div>
+
+        <!-- No coords notice -->
+        <div class="alert alert-info border-0 mt-3 py-2 small d-none" id="noCoordsAlert">
+          <i class="bi bi-info-circle me-1"></i>
+          Some donations don't have precise coordinates and aren't shown on the map.
+          <a href="{{ url_for('main.listings') }}" class="alert-link">View all donations →</a>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- Stats Row -->
+<section class="py-3 bg-light border-top">
+  <div class="container">
+    <div class="row g-3 text-center" id="statsRow">
+      <div class="col-6 col-md-3">
+        <div class="stat-card border-0 shadow-sm">
+          <div class="display-6 fw-bold text-primary mb-0" id="statTotal">–</div>
+          <div class="text-muted small">Total on Map</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="stat-card border-0 shadow-sm">
+          <div class="display-6 fw-bold text-success mb-0" id="statVeg">–</div>
+          <div class="text-muted small">Vegetarian</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="stat-card border-0 shadow-sm">
+          <div class="display-6 fw-bold text-danger mb-0" id="statNonVeg">–</div>
+          <div class="text-muted small">Non-Veg</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="stat-card border-0 shadow-sm">
+          <div class="display-6 fw-bold text-warning mb-0" id="statServes">–</div>
+          <div class="text-muted small">People Can Be Served</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+{% endblock %}
+
+{% block extra_js %}
+<!-- Leaflet JS -->
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+        integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV/XN2GqY=" crossorigin=""></script>
+
+<script>
+(function () {
+  'use strict';
+
+  // ── 1. Init Map ──────────────────────────────────────────────────────────────
+  const DEFAULT_LAT = 16.1848;
+  const DEFAULT_LNG = 75.6967;
+  const DEFAULT_ZOOM = 13;
+
+  const map = L.map('map', { zoomControl: true }).setView([DEFAULT_LAT, DEFAULT_LNG], DEFAULT_ZOOM);
+
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+    maxZoom: 19,
+  }).addTo(map);
+
+  // ── 2. Custom Marker Icons ───────────────────────────────────────────────────
+  function makeIcon(color) {
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 36" width="28" height="40">
+      <path d="M12 0C5.373 0 0 5.373 0 12c0 9 12 24 12 24S24 21 24 12C24 5.373 18.627 0 12 0z"
+            fill="${color}" stroke="white" stroke-width="1.5"/>
+      <circle cx="12" cy="12" r="5" fill="white" opacity="0.9"/>
+    </svg>`;
+    return L.divIcon({
+      html: svg,
+      className: '',
+      iconSize: [28, 40],
+      iconAnchor: [14, 40],
+      popupAnchor: [0, -40],
+    });
+  }
+
+  const icons = {
+    veg:     makeIcon('#16a34a'),
+    'non-veg': makeIcon('#dc2626'),
+    vegan:   makeIcon('#2563eb'),
+    other:   makeIcon('#2563eb'),
+  };
+  const userIcon = makeIcon('#f59e0b');
+
+  // ── 3. State ─────────────────────────────────────────────────────────────────
+  const markers = {};
+  let allDonations = [];
+  let userMarker = null;
+
+  // ── 4. Sidebar ───────────────────────────────────────────────────────────────
+  function formatDeadline(dateStr) {
+    if (!dateStr) return 'N/A';
+    const d = new Date(dateStr);
+    return d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+  }
+
+  function buildSidebar(donations) {
+    const sidebar = document.getElementById('donationListSidebar');
+    const countEl = document.getElementById('sidebarCount');
+    countEl.textContent = `${donations.length} donation${donations.length !== 1 ? 's' : ''} with location`;
+
+    if (donations.length === 0) {
+      sidebar.innerHTML = `
+        <div class="p-4 text-center text-muted">
+          <div style="font-size:2.5rem;opacity:.4;">🗺️</div>
+          <p class="mt-2 small mb-0">No donations with location data found.</p>
+          <a href="{{ url_for('main.listings') }}" class="btn btn-sm btn-outline-primary mt-2">View All Listings</a>
+        </div>`;
+      return;
+    }
+
+    sidebar.innerHTML = '';
+    donations.forEach((d, idx) => {
+      const item = document.createElement('div');
+      item.className = 'donation-list-item p-3 border-bottom';
+      item.dataset.id = d.id;
+      item.innerHTML = `
+        <div class="d-flex justify-content-between align-items-start">
+          <div class="fw-semibold text-dark small">${d.food_name}</div>
+          <span class="badge" style="background:${d.food_type==='veg'?'#dcfce7':d.food_type==='non-veg'?'#fee2e2':'#dbeafe'};
+                color:${d.food_type==='veg'?'#16a34a':d.food_type==='non-veg'?'#dc2626':'#2563eb'};font-size:.65rem">
+            ${d.food_type || 'other'}
+          </span>
+        </div>
+        <div class="text-muted" style="font-size:.78rem;margin-top:3px;">
+          <i class="bi bi-people me-1"></i>Serves ${d.serves_people || '?'}
+          &nbsp;·&nbsp;
+          <i class="bi bi-clock me-1"></i>${formatDeadline(d.expiry_date)}
+        </div>
+        <div class="text-muted" style="font-size:.75rem;margin-top:2px;">
+          <i class="bi bi-geo-alt me-1 text-danger"></i>${d.city || ''}
+        </div>`;
+      item.addEventListener('click', () => flyToMarker(d));
+      sidebar.appendChild(item);
+    });
+  }
+
+  function setActiveSidebarItem(id) {
+    document.querySelectorAll('.donation-list-item').forEach(el => {
+      el.classList.toggle('active', el.dataset.id == id);
+    });
+    const active = document.querySelector(`.donation-list-item[data-id="${id}"]`);
+    if (active) active.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+
+  // ── 5. Add Markers ───────────────────────────────────────────────────────────
+  function addMarkers(donations) {
+    const markerLayer = L.layerGroup().addTo(map);
+    let withCoords = 0;
+    let withoutCoords = 0;
+    let totalServes = 0;
+    let vegCount = 0;
+    let nonVegCount = 0;
+
+    donations.forEach(d => {
+      if (!d.latitude || !d.longitude) { withoutCoords++; return; }
+      withCoords++;
+      totalServes += (parseInt(d.serves_people) || 0);
+      if (d.food_type === 'veg') vegCount++;
+      if (d.food_type === 'non-veg') nonVegCount++;
+
+      const icon = icons[d.food_type] || icons.other;
+
+      const detailUrl = {% if current_user.is_authenticated and current_user.role in ['ngo', 'volunteer'] %}
+        `/donations/${d.id}`
+      {% else %}
+        `{{ url_for('auth.login') }}`
+      {% endif %};
+
+      const popupHtml = `
+        <div class="map-popup-title">${d.food_name}</div>
+        <span class="map-popup-badge" style="background:${d.food_type==='veg'?'#dcfce7':d.food_type==='non-veg'?'#fee2e2':'#dbeafe'};
+              color:${d.food_type==='veg'?'#16a34a':d.food_type==='non-veg'?'#dc2626':'#2563eb'}">
+          ${d.food_type || 'other'}
+        </span>
+        <div class="map-popup-row"><span>🍱</span><span>${d.category || 'Food'}</span></div>
+        <div class="map-popup-row"><span>👥</span><span>Serves ${d.serves_people || '?'} people</span></div>
+        <div class="map-popup-row"><span>⏰</span><span>${formatDeadline(d.expiry_date)}</span></div>
+        <div class="map-popup-row"><span>📍</span><span>${d.city || ''}</span></div>
+        <a href="${detailUrl}" class="map-popup-btn">View Details →</a>`;
+
+      const marker = L.marker([d.latitude, d.longitude], { icon })
+        .addTo(markerLayer)
+        .bindPopup(popupHtml, { maxWidth: 240 });
+
+      marker.on('click', () => setActiveSidebarItem(d.id));
+      markers[d.id] = marker;
+    });
+
+    // Update stats
+    document.getElementById('statTotal').textContent   = withCoords;
+    document.getElementById('statVeg').textContent     = vegCount;
+    document.getElementById('statNonVeg').textContent  = nonVegCount;
+    document.getElementById('statServes').textContent  = totalServes;
+
+    // No-coords notice
+    if (withoutCoords > 0) {
+      document.getElementById('noCoordsAlert').classList.remove('d-none');
+    }
+
+    // Last updated
+    document.getElementById('lastUpdated').textContent = 'Updated: ' + new Date().toLocaleTimeString('en-IN');
+  }
+
+  // ── 6. Fly to marker ─────────────────────────────────────────────────────────
+  function flyToMarker(donation) {
+    if (!donation.latitude || !donation.longitude) return;
+    map.flyTo([donation.latitude, donation.longitude], 16, { duration: 1 });
+    setTimeout(() => {
+      if (markers[donation.id]) markers[donation.id].openPopup();
+    }, 1100);
+    setActiveSidebarItem(donation.id);
+  }
+
+  // ── 7. Fetch data ────────────────────────────────────────────────────────────
+  fetch('/api/donations/map-data')
+    .then(res => {
+      if (!res.ok) throw new Error('API error ' + res.status);
+      return res.json();
+    })
+    .then(data => {
+      allDonations = Array.isArray(data) ? data : (data.donations || []);
+      document.getElementById('sidebarLoading').remove();
+      buildSidebar(allDonations.filter(d => d.latitude && d.longitude));
+      addMarkers(allDonations);
+
+      // Fit map to markers if any exist
+      const withCoords = allDonations.filter(d => d.latitude && d.longitude);
+      if (withCoords.length > 0) {
+        const bounds = L.latLngBounds(withCoords.map(d => [d.latitude, d.longitude]));
+        map.fitBounds(bounds, { padding: [40, 40], maxZoom: 15 });
+      }
+    })
+    .catch(err => {
+      console.error('Map data fetch failed:', err);
+      document.getElementById('sidebarLoading').innerHTML = `
+        <div class="p-4 text-center text-danger">
+          <i class="bi bi-exclamation-circle fs-3 d-block mb-2"></i>
+          <small>Failed to load donation data.<br>
+          <a href="{{ url_for('main.listings') }}">View grid listing instead</a></small>
+        </div>`;
+      document.getElementById('sidebarCount').textContent = 'Error loading data';
+
+      // Show fallback marker at Bagalkote
+      L.marker([DEFAULT_LAT, DEFAULT_LNG], { icon: icons.other })
+        .addTo(map)
+        .bindPopup('<b>Bagalkote</b><br>No live data available.')
+        .openPopup();
+    });
+
+  // ── 8. Locate Me ─────────────────────────────────────────────────────────────
+  document.getElementById('locateBtn').addEventListener('click', () => {
+    if (!navigator.geolocation) {
+      alert('Geolocation is not supported by your browser.');
+      return;
+    }
+    navigator.geolocation.getCurrentPosition(
+      pos => {
+        const { latitude: lat, longitude: lng } = pos.coords;
+        if (userMarker) map.removeLayer(userMarker);
+        userMarker = L.marker([lat, lng], { icon: userIcon })
+          .addTo(map)
+          .bindPopup('<b>📍 You are here</b>')
+          .openPopup();
+        map.flyTo([lat, lng], 14, { duration: 1 });
+      },
+      err => {
+        const msgs = {
+          1: 'Location permission denied.',
+          2: 'Location unavailable.',
+          3: 'Location request timed out.',
+        };
+        alert(msgs[err.code] || 'Could not get your location.');
+      },
+      { timeout: 8000 }
+    );
+  });
+
+})();
+</script>
+{% endblock %}

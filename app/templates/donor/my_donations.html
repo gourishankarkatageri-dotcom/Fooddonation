@@ -1,0 +1,258 @@
+{% extends "base.html" %}
+
+{% block title %}My Donations – FoodShare{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+
+  {# ── Page Header ── #}
+  <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+    <div>
+      <a href="{{ url_for('donor.dashboard') }}"
+         class="btn btn-sm btn-outline-secondary mb-2">
+        <i class="bi bi-arrow-left me-1"></i>Back to Dashboard
+      </a>
+      <h2 class="fw-bold mb-0">
+        <i class="bi bi-box-seam-fill text-primary me-2"></i>My Donations
+      </h2>
+      <p class="text-muted mb-0 small">Track and manage all your food donations.</p>
+    </div>
+    <a href="{{ url_for('donor.add_donation') }}"
+       class="btn btn-primary">
+      <i class="bi bi-plus-circle-fill me-1"></i>New Donation
+    </a>
+  </div>
+
+  {# ── Status Filter Pills ── #}
+  {% set statuses = [
+      ('all',       'All',        'secondary'),
+      ('posted',    'Posted',     'info'),
+      ('accepted',  'Accepted',   'warning'),
+      ('picked_up', 'Picked Up',  'primary'),
+      ('delivered', 'Delivered',  'secondary'),
+      ('completed', 'Completed',  'success'),
+      ('expired',   'Expired',    'danger'),
+  ] %}
+
+  <div class="mb-4">
+    <div class="d-flex flex-wrap gap-2" role="tablist" aria-label="Filter by status">
+      {% for value, label, color in statuses %}
+        {% set is_active = (status_filter == value) or (status_filter is none and value == 'all') %}
+        <a href="{{ url_for('donor.my_donations', status=value if value != 'all' else None) }}"
+           class="btn btn-sm {% if is_active %}btn-{{ color }}{% else %}btn-outline-{{ color }}{% endif %} rounded-pill">
+          {{ label }}
+        </a>
+      {% endfor %}
+    </div>
+  </div>
+
+  {# ── Donations Table ── #}
+  {% if donations.items %}
+    <div class="card shadow-sm border-0 rounded-3 overflow-hidden">
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead class="table-light">
+            <tr>
+              <th class="ps-4">#</th>
+              <th>Food Name</th>
+              <th>Category</th>
+              <th>Quantity</th>
+              <th>Serves</th>
+              <th>Status</th>
+              <th>Deadline</th>
+              <th class="text-center pe-4">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for d in donations.items %}
+              {# Compute row number across pages #}
+              {% set row_num = (donations.page - 1) * donations.per_page + loop.index %}
+
+              {# Badge color map #}
+              {% if d.status == 'posted' %}
+                {% set badge_cls = 'bg-info text-dark' %}
+              {% elif d.status == 'accepted' %}
+                {% set badge_cls = 'bg-warning text-dark' %}
+              {% elif d.status == 'picked_up' %}
+                {% set badge_cls = 'bg-primary' %}
+              {% elif d.status == 'delivered' %}
+                {% set badge_cls = 'bg-secondary' %}
+              {% elif d.status == 'completed' %}
+                {% set badge_cls = 'bg-success' %}
+              {% elif d.status == 'expired' %}
+                {% set badge_cls = 'bg-danger' %}
+              {% else %}
+                {% set badge_cls = 'bg-light text-dark' %}
+              {% endif %}
+
+              <tr>
+                <td class="ps-4 text-muted small">{{ row_num }}</td>
+
+                {# Food Name #}
+                <td>
+                  <div class="d-flex align-items-center gap-2">
+                    {% if d.image_url %}
+                      <img src="{{ d.image_url }}" alt="{{ d.food_name }}"
+                           class="rounded-2 object-fit-cover"
+                           style="width:40px;height:40px;">
+                    {% else %}
+                      <div class="d-flex align-items-center justify-content-center bg-light rounded-2 text-muted"
+                           style="width:40px;height:40px;">
+                        <i class="bi bi-image fs-5"></i>
+                      </div>
+                    {% endif %}
+                    <div>
+                      <span class="fw-semibold">{{ d.food_name }}</span>
+                      {% if d.is_vegetarian %}
+                        <span class="badge badge-veg ms-1">Veg</span>
+                      {% else %}
+                        <span class="badge badge-nonveg ms-1">Non-Veg</span>
+                      {% endif %}
+                    </div>
+                  </div>
+                </td>
+
+                {# Category #}
+                <td>
+                  <span class="text-capitalize small">{{ d.category | replace('_', ' ') }}</span>
+                </td>
+
+                {# Quantity #}
+                <td class="small">{{ d.quantity }} {{ d.unit }}</td>
+
+                {# Serves #}
+                <td class="small">
+                  <i class="bi bi-people-fill text-muted me-1"></i>{{ d.serves_people }}
+                </td>
+
+                {# Status Badge #}
+                <td>
+                  <span class="badge {{ badge_cls }} text-capitalize rounded-pill px-3 py-1">
+                    {{ d.status | replace('_', ' ') }}
+                  </span>
+                </td>
+
+                {# Deadline #}
+                <td class="small">
+                  {% if d.expiry_datetime %}
+                    {% set now = now() if now is defined else none %}
+                    <span class="{% if d.status not in ['completed','expired'] and d.expiry_datetime is defined %}
+                                 deadline-info{% endif %}">
+                      <i class="bi bi-clock text-muted me-1"></i>
+                      {{ d.expiry_datetime.strftime('%d %b %Y, %I:%M %p') }}
+                    </span>
+                  {% else %}
+                    <span class="text-muted">—</span>
+                  {% endif %}
+                </td>
+
+                {# Actions #}
+                <td class="text-center pe-4">
+                  <div class="d-inline-flex gap-1">
+                    {# View #}
+                    <a href="{{ url_for('donor.donation_detail', donation_id=d.id) }}"
+                       class="btn btn-sm btn-outline-primary"
+                       title="View details">
+                      <i class="bi bi-eye"></i>
+                    </a>
+
+                    {# Edit – only when posted #}
+                    {% if d.status == 'posted' %}
+                      <a href="{{ url_for('donor.edit_donation', donation_id=d.id) }}"
+                         class="btn btn-sm btn-outline-secondary"
+                         title="Edit donation">
+                        <i class="bi bi-pencil"></i>
+                      </a>
+                    {% endif %}
+
+                    {# Delete – only when posted or expired #}
+                    {% if d.status in ['posted', 'expired'] %}
+                      <form method="POST"
+                            action="{{ url_for('donor.delete_donation', donation_id=d.id) }}"
+                            class="d-inline"
+                            onsubmit="return confirm('Are you sure you want to delete this donation? This action cannot be undone.');">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button type="submit"
+                                class="btn btn-sm btn-outline-danger"
+                                title="Delete donation">
+                          <i class="bi bi-trash3"></i>
+                        </button>
+                      </form>
+                    {% endif %}
+                  </div>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>{# /table-responsive #}
+    </div>{# /card #}
+
+    {# ── Pagination ── #}
+    {% if donations.pages > 1 %}
+      <nav class="mt-4 d-flex justify-content-center" aria-label="Donations pagination">
+        <ul class="pagination pagination-sm mb-0">
+
+          {# Previous #}
+          <li class="page-item {% if not donations.has_prev %}disabled{% endif %}">
+            <a class="page-link rounded-start-pill"
+               href="{{ url_for('donor.my_donations', page=donations.prev_num, status=status_filter) if donations.has_prev else '#' }}"
+               aria-label="Previous">
+              <i class="bi bi-chevron-left"></i>
+            </a>
+          </li>
+
+          {# Page numbers #}
+          {% for p in donations.iter_pages(left_edge=1, left_current=2, right_current=2, right_edge=1) %}
+            {% if p %}
+              <li class="page-item {% if p == donations.page %}active{% endif %}">
+                <a class="page-link"
+                   href="{{ url_for('donor.my_donations', page=p, status=status_filter) }}">
+                  {{ p }}
+                </a>
+              </li>
+            {% else %}
+              <li class="page-item disabled"><span class="page-link">…</span></li>
+            {% endif %}
+          {% endfor %}
+
+          {# Next #}
+          <li class="page-item {% if not donations.has_next %}disabled{% endif %}">
+            <a class="page-link rounded-end-pill"
+               href="{{ url_for('donor.my_donations', page=donations.next_num, status=status_filter) if donations.has_next else '#' }}"
+               aria-label="Next">
+              <i class="bi bi-chevron-right"></i>
+            </a>
+          </li>
+
+        </ul>
+      </nav>
+      <p class="text-center text-muted small mt-2">
+        Page {{ donations.page }} of {{ donations.pages }}
+        ({{ donations.total }} donation{{ 's' if donations.total != 1 else '' }})
+      </p>
+    {% endif %}
+
+  {% else %}
+    {# ── Empty State ── #}
+    <div class="text-center py-5">
+      <div class="mb-4">
+        <i class="bi bi-box-seam display-1 text-muted opacity-50"></i>
+      </div>
+      <h4 class="fw-semibold text-muted">No donations found</h4>
+      <p class="text-muted">
+        {% if status_filter and status_filter != 'all' %}
+          No donations with status <strong>{{ status_filter | replace('_', ' ') | title }}</strong>.
+          <a href="{{ url_for('donor.my_donations') }}">View all donations</a>
+        {% else %}
+          You haven't made any donations yet. Start sharing food today!
+        {% endif %}
+      </p>
+      <a href="{{ url_for('donor.add_donation') }}" class="btn btn-primary mt-2">
+        <i class="bi bi-plus-circle-fill me-1"></i>Add Your First Donation
+      </a>
+    </div>
+  {% endif %}
+
+</div>{# /container #}
+{% endblock %}

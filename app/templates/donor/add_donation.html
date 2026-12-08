@@ -1,0 +1,312 @@
+{% extends "base.html" %}
+{% block title %}Add Food Donation – FoodShare{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-10">
+            <!-- Header -->
+            <div class="d-flex align-items-center gap-3 mb-4">
+                <a href="{{ url_for('donor.dashboard') }}" class="btn btn-sm btn-outline-secondary">
+                    <i class="bi bi-arrow-left"></i>
+                </a>
+                <div>
+                    <h1 class="h3 fw-bold mb-0"><i class="bi bi-gift-fill text-primary me-2"></i>Add Food Donation</h1>
+                    <p class="text-muted mb-0 small">Fill in the details to list your surplus food</p>
+                </div>
+            </div>
+
+            <form method="POST" action="{{ url_for('donor.add_donation') }}" enctype="multipart/form-data"
+                  id="donationForm">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                <div class="row g-4">
+                    <!-- Left Column: Food Details -->
+                    <div class="col-lg-8">
+
+                        <!-- Basic Info Card -->
+                        <div class="card border-0 shadow-sm mb-4">
+                            <div class="card-header bg-white border-0 py-3">
+                                <h5 class="fw-bold mb-0"><i class="bi bi-info-circle me-2 text-primary"></i>Food Information</h5>
+                            </div>
+                            <div class="card-body">
+                                <div class="mb-3">
+                                    <label class="form-label fw-semibold">Food Name <span class="text-danger">*</span></label>
+                                    <input type="text" class="form-control" name="food_name"
+                                           placeholder="e.g., Vegetable Biryani, Chapati with Dal"
+                                           value="{{ form_data.get('food_name', '') }}" required>
+                                </div>
+
+                                <div class="row g-3 mb-3">
+                                    <div class="col-md-6">
+                                        <label class="form-label fw-semibold">Food Category <span class="text-danger">*</span></label>
+                                        <select class="form-select" name="category" required>
+                                            <option value="">Select category...</option>
+                                            <option value="cooked_meal" {% if form_data.get('category') == 'cooked_meal' %}selected{% endif %}>🍛 Cooked Meal</option>
+                                            <option value="raw_ingredients" {% if form_data.get('category') == 'raw_ingredients' %}selected{% endif %}>🌾 Raw Ingredients</option>
+                                            <option value="bakery" {% if form_data.get('category') == 'bakery' %}selected{% endif %}>🥐 Bakery Items</option>
+                                            <option value="fruits_vegetables" {% if form_data.get('category') == 'fruits_vegetables' %}selected{% endif %}>🥦 Fruits & Vegetables</option>
+                                            <option value="dairy" {% if form_data.get('category') == 'dairy' %}selected{% endif %}>🥛 Dairy Products</option>
+                                            <option value="packaged_food" {% if form_data.get('category') == 'packaged_food' %}selected{% endif %}>📦 Packaged Food</option>
+                                            <option value="beverages" {% if form_data.get('category') == 'beverages' %}selected{% endif %}>☕ Beverages</option>
+                                            <option value="snacks" {% if form_data.get('category') == 'snacks' %}selected{% endif %}>🍿 Snacks</option>
+                                            <option value="other" {% if form_data.get('category') == 'other' %}selected{% endif %}>Other</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label fw-semibold">Food Type <span class="text-danger">*</span></label>
+                                        <div class="d-flex gap-2 mt-1">
+                                            <div class="form-check me-3">
+                                                <input class="form-check-input" type="radio" name="food_type" value="vegetarian"
+                                                       id="veg" {% if form_data.get('food_type','vegetarian') == 'vegetarian' %}checked{% endif %} required>
+                                                <label class="form-check-label" for="veg">
+                                                    <span class="badge bg-success-subtle text-success border border-success">🟢 Vegetarian</span>
+                                                </label>
+                                            </div>
+                                            <div class="form-check me-3">
+                                                <input class="form-check-input" type="radio" name="food_type" value="non_vegetarian"
+                                                       id="nonveg" {% if form_data.get('food_type') == 'non_vegetarian' %}checked{% endif %}>
+                                                <label class="form-check-label" for="nonveg">
+                                                    <span class="badge bg-danger-subtle text-danger border border-danger">🔴 Non-Veg</span>
+                                                </label>
+                                            </div>
+                                            <div class="form-check">
+                                                <input class="form-check-input" type="radio" name="food_type" value="vegan"
+                                                       id="vegan" {% if form_data.get('food_type') == 'vegan' %}checked{% endif %}>
+                                                <label class="form-check-label" for="vegan">
+                                                    <span class="badge bg-success-subtle text-success border border-success">🌱 Vegan</span>
+                                                </label>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="mb-3">
+                                    <label class="form-label fw-semibold">Description</label>
+                                    <textarea class="form-control" name="description" rows="3"
+                                              placeholder="Describe the food, ingredients, allergens, etc.">{{ form_data.get('description', '') }}</textarea>
+                                </div>
+
+                                <div class="row g-3">
+                                    <div class="col-md-6">
+                                        <label class="form-label fw-semibold">Quantity <span class="text-danger">*</span></label>
+                                        <input type="text" class="form-control" name="quantity"
+                                               placeholder="e.g., 5 kg, 20 boxes, 50 plates"
+                                               value="{{ form_data.get('quantity', '') }}" required>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label fw-semibold">Estimated Servings <span class="text-danger">*</span></label>
+                                        <input type="number" class="form-control" name="serves_people"
+                                               placeholder="Number of people it can feed"
+                                               value="{{ form_data.get('serves_people', '') }}" min="1" required>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Timing Card -->
+                        <div class="card border-0 shadow-sm mb-4">
+                            <div class="card-header bg-white border-0 py-3">
+                                <h5 class="fw-bold mb-0"><i class="bi bi-clock me-2 text-warning"></i>Timing & Storage</h5>
+                            </div>
+                            <div class="card-body">
+                                <div class="row g-3 mb-3">
+                                    <div class="col-md-6">
+                                        <label class="form-label fw-semibold">Preparation Date & Time <span class="text-danger">*</span></label>
+                                        <input type="datetime-local" class="form-control" name="preparation_datetime"
+                                               value="{{ form_data.get('preparation_datetime', '') }}" required>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label fw-semibold">Collection Deadline <span class="text-danger">*</span></label>
+                                        <input type="datetime-local" class="form-control" name="collection_deadline"
+                                               value="{{ form_data.get('collection_deadline', '') }}" required>
+                                        <small class="text-muted">Last time by which food must be collected</small>
+                                    </div>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label fw-semibold">Storage Instructions</label>
+                                    <input type="text" class="form-control" name="storage_info"
+                                           placeholder="e.g., Keep refrigerated, Store in cool place"
+                                           value="{{ form_data.get('storage_info', '') }}">
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Location Card -->
+                        <div class="card border-0 shadow-sm mb-4">
+                            <div class="card-header bg-white border-0 py-3">
+                                <h5 class="fw-bold mb-0"><i class="bi bi-geo-alt me-2 text-danger"></i>Pickup Location</h5>
+                            </div>
+                            <div class="card-body">
+                                <div class="mb-3">
+                                    <label class="form-label fw-semibold">Pickup Address <span class="text-danger">*</span></label>
+                                    <textarea class="form-control" name="pickup_address" rows="2"
+                                              placeholder="Door no, Street name, Landmark" required>{{ form_data.get('pickup_address', '') }}</textarea>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label fw-semibold">City <span class="text-danger">*</span></label>
+                                    <input type="text" class="form-control" name="pickup_city"
+                                           placeholder="e.g., Bagalkote"
+                                           value="{{ form_data.get('pickup_city', current_user.city or '') }}" required>
+                                </div>
+
+                                <!-- Map for location pin -->
+                                <label class="form-label fw-semibold">Pin Location on Map
+                                    <small class="text-muted fw-normal">(Optional - helps NGOs find you easily)</small>
+                                </label>
+                                <div class="mb-2">
+                                    <button type="button" class="btn btn-sm btn-outline-secondary" id="locateBtn">
+                                        <i class="bi bi-crosshair me-1"></i>Use My Location
+                                    </button>
+                                </div>
+                                <div id="pickupMap" style="height: 250px; border-radius: 12px; border: 2px solid #e2e8f0;"></div>
+                                <input type="hidden" name="latitude" id="latInput">
+                                <input type="hidden" name="longitude" id="lngInput">
+                                <small class="text-muted">Click on map or use the button to set pickup location</small>
+                            </div>
+                        </div>
+
+                    </div>
+
+                    <!-- Right Column: Image & Submit -->
+                    <div class="col-lg-4">
+                        <div class="card border-0 shadow-sm mb-4">
+                            <div class="card-header bg-white border-0 py-3">
+                                <h5 class="fw-bold mb-0"><i class="bi bi-image me-2 text-info"></i>Food Image</h5>
+                            </div>
+                            <div class="card-body">
+                                <div class="image-upload-area text-center p-4" id="imageUploadArea">
+                                    <i class="bi bi-camera-fill fs-1 text-muted mb-2"></i>
+                                    <p class="text-muted small mb-2">Upload a photo of the food</p>
+                                    <input type="file" name="food_image" id="foodImageInput"
+                                           class="d-none" accept="image/*">
+                                    <button type="button" class="btn btn-sm btn-outline-primary"
+                                            onclick="document.getElementById('foodImageInput').click()">
+                                        Choose Image
+                                    </button>
+                                    <p class="text-muted mt-2" style="font-size: 11px;">JPEG, PNG, WebP • Max 16MB</p>
+                                </div>
+                                <div id="imagePreviewContainer" class="text-center d-none mt-2">
+                                    <img id="imagePreview" src="" alt="Preview" class="img-fluid rounded-3" style="max-height: 200px;">
+                                    <button type="button" class="btn btn-sm btn-outline-danger mt-2" id="clearImage">
+                                        <i class="bi bi-x me-1"></i>Remove
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Food Safety Checklist -->
+                        <div class="card border-0 shadow-sm mb-4 border-warning border-top border-3">
+                            <div class="card-body">
+                                <h6 class="fw-bold mb-3">
+                                    <i class="bi bi-shield-check me-2 text-warning"></i>Food Safety Checklist
+                                </h6>
+                                <div class="form-check mb-2">
+                                    <input class="form-check-input" type="checkbox" id="check1" required>
+                                    <label class="form-check-label small" for="check1">
+                                        Food is safe to consume and freshly prepared
+                                    </label>
+                                </div>
+                                <div class="form-check mb-2">
+                                    <input class="form-check-input" type="checkbox" id="check2" required>
+                                    <label class="form-check-label small" for="check2">
+                                        Food was prepared in a hygienic environment
+                                    </label>
+                                </div>
+                                <div class="form-check mb-2">
+                                    <input class="form-check-input" type="checkbox" id="check3" required>
+                                    <label class="form-check-label small" for="check3">
+                                        I will keep food properly stored until collection
+                                    </label>
+                                </div>
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" id="check4" required>
+                                    <label class="form-check-label small" for="check4">
+                                        I am available during the collection deadline time
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Submit -->
+                        <div class="d-grid gap-2">
+                            <button type="submit" class="btn btn-primary btn-lg">
+                                <i class="bi bi-gift me-2"></i>List Donation
+                            </button>
+                            <a href="{{ url_for('donor.dashboard') }}" class="btn btn-outline-secondary">
+                                Cancel
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+// Initialize map
+const map = L.map('pickupMap').setView([16.1848, 75.6967], 13);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution: '© OpenStreetMap contributors'
+}).addTo(map);
+
+let marker = null;
+
+function setMarker(lat, lng) {
+    if (marker) map.removeLayer(marker);
+    marker = L.marker([lat, lng], {draggable: true}).addTo(map);
+    document.getElementById('latInput').value = lat.toFixed(6);
+    document.getElementById('lngInput').value = lng.toFixed(6);
+    marker.on('dragend', function(e) {
+        const pos = e.target.getLatLng();
+        document.getElementById('latInput').value = pos.lat.toFixed(6);
+        document.getElementById('lngInput').value = pos.lng.toFixed(6);
+    });
+}
+
+map.on('click', function(e) {
+    setMarker(e.latlng.lat, e.latlng.lng);
+});
+
+document.getElementById('locateBtn').addEventListener('click', function() {
+    if (navigator.geolocation) {
+        navigator.geolocation.getCurrentPosition(function(pos) {
+            const lat = pos.coords.latitude;
+            const lng = pos.coords.longitude;
+            map.setView([lat, lng], 15);
+            setMarker(lat, lng);
+        }, function() {
+            alert('Unable to get your location. Please click on the map to set location.');
+        });
+    }
+});
+
+// Image preview
+document.getElementById('foodImageInput').addEventListener('change', function(e) {
+    const file = e.target.files[0];
+    if (file) {
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            document.getElementById('imagePreview').src = e.target.result;
+            document.getElementById('imageUploadArea').classList.add('d-none');
+            document.getElementById('imagePreviewContainer').classList.remove('d-none');
+        };
+        reader.readAsDataURL(file);
+    }
+});
+
+document.getElementById('clearImage').addEventListener('click', function() {
+    document.getElementById('foodImageInput').value = '';
+    document.getElementById('imageUploadArea').classList.remove('d-none');
+    document.getElementById('imagePreviewContainer').classList.add('d-none');
+});
+</script>
+{% endblock %}

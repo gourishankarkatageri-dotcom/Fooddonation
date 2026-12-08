@@ -1,0 +1,601 @@
+{% extends "base.html" %}
+
+{% block title %}Contact Us – FoodShare{% endblock %}
+
+{% block extra_css %}
+<style>
+  .contact-hero {
+    background: linear-gradient(135deg, #1e3a5f 0%, #2563eb 100%);
+    color: white;
+    padding: 60px 0 50px;
+  }
+
+  .contact-info-card {
+    border: none;
+    border-radius: 1rem;
+    transition: transform .2s, box-shadow .2s;
+  }
+  .contact-info-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 12px 32px rgba(37,99,235,.12) !important;
+  }
+  .contact-icon-wrap {
+    width: 56px; height: 56px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.4rem;
+    flex-shrink: 0;
+  }
+
+  .contact-form-card {
+    border: none;
+    border-radius: 1.25rem;
+    box-shadow: 0 8px 40px rgba(37,99,235,.1);
+  }
+
+  .map-placeholder {
+    height: 280px;
+    background: linear-gradient(135deg, #f1f5f9 60%, #e0e7ff 100%);
+    border-radius: 1rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    color: #64748b;
+    border: 2px dashed #cbd5e1;
+    font-size: 1rem;
+  }
+
+  .faq-item .accordion-button {
+    font-weight: 600;
+    color: #1e293b;
+    background: transparent;
+  }
+  .faq-item .accordion-button:not(.collapsed) {
+    color: #2563eb;
+    background: #eff6ff;
+    box-shadow: none;
+  }
+  .faq-item .accordion-button::after {
+    filter: none;
+  }
+  .faq-item .accordion-button:not(.collapsed)::after {
+    filter: invert(29%) sepia(96%) saturate(1282%) hue-rotate(203deg) brightness(97%) contrast(96%);
+  }
+  .faq-item .accordion-body {
+    color: #64748b;
+    font-size: .93rem;
+    line-height: 1.65;
+  }
+
+  .success-state {
+    display: none;
+  }
+  .char-count {
+    font-size: .75rem;
+    color: #94a3b8;
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+
+<!-- ===== Hero ===== -->
+<section class="contact-hero">
+  <div class="container">
+    <div class="row align-items-center">
+      <div class="col-lg-7">
+        <nav aria-label="breadcrumb" class="mb-2">
+          <ol class="breadcrumb mb-0" style="--bs-breadcrumb-divider-color: rgba(255,255,255,.5);">
+            <li class="breadcrumb-item"><a href="{{ url_for('main.index') }}" class="text-white-50 text-decoration-none">Home</a></li>
+            <li class="breadcrumb-item text-white active">Contact</li>
+          </ol>
+        </nav>
+        <h1 class="display-6 fw-bold mb-3">Get in Touch</h1>
+        <p class="lead mb-0" style="opacity:.88;max-width:480px;">
+          Have a question, suggestion, or want to partner with us?
+          We'd love to hear from you.
+        </p>
+      </div>
+      <div class="col-lg-5 text-center mt-4 mt-lg-0">
+        <div style="font-size: 6rem; opacity: .85; filter: drop-shadow(0 4px 16px rgba(0,0,0,.2));">📬</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== Info Cards ===== -->
+<section class="py-5 bg-light">
+  <div class="container">
+    <div class="row g-4">
+
+      <div class="col-sm-6 col-lg-3">
+        <div class="contact-info-card card shadow-sm h-100 p-4">
+          <div class="contact-icon-wrap bg-primary bg-opacity-10 mb-3">
+            <span>📍</span>
+          </div>
+          <h6 class="fw-bold mb-1">Our Address</h6>
+          <p class="text-muted small mb-0">
+            Basaveshwar Engineering College<br>
+            Vidyanagar, Bagalkote<br>
+            Karnataka – 587 102, India
+          </p>
+        </div>
+      </div>
+
+      <div class="col-sm-6 col-lg-3">
+        <div class="contact-info-card card shadow-sm h-100 p-4">
+          <div class="contact-icon-wrap bg-success bg-opacity-10 mb-3">
+            <span>📧</span>
+          </div>
+          <h6 class="fw-bold mb-1">Email Us</h6>
+          <p class="text-muted small mb-1">General Inquiries:</p>
+          <a href="mailto:hello@foodshare.in" class="text-primary small d-block text-decoration-none fw-semibold">
+            hello@foodshare.in
+          </a>
+          <p class="text-muted small mb-1 mt-2">Partnerships:</p>
+          <a href="mailto:partner@foodshare.in" class="text-primary small d-block text-decoration-none fw-semibold">
+            partner@foodshare.in
+          </a>
+        </div>
+      </div>
+
+      <div class="col-sm-6 col-lg-3">
+        <div class="contact-info-card card shadow-sm h-100 p-4">
+          <div class="contact-icon-wrap bg-warning bg-opacity-10 mb-3">
+            <span>📞</span>
+          </div>
+          <h6 class="fw-bold mb-1">Call / WhatsApp</h6>
+          <a href="tel:+919876543210" class="text-primary small d-block text-decoration-none fw-semibold">
+            +91 98765 43210
+          </a>
+          <p class="text-muted small mb-1 mt-1">Mon–Sat, 9 AM – 6 PM IST</p>
+          <a href="https://wa.me/919876543210" target="_blank" rel="noopener"
+             class="btn btn-sm btn-outline-success mt-2">
+            <i class="bi bi-whatsapp me-1"></i>WhatsApp
+          </a>
+        </div>
+      </div>
+
+      <div class="col-sm-6 col-lg-3">
+        <div class="contact-info-card card shadow-sm h-100 p-4">
+          <div class="contact-icon-wrap bg-danger bg-opacity-10 mb-3">
+            <span>🏫</span>
+          </div>
+          <h6 class="fw-bold mb-1">College Info</h6>
+          <p class="text-muted small mb-1">
+            Dept. of CSE, BEC Bagalkote<br>
+            NAAC 'A+' Accredited<br>
+            Estd. 1958
+          </p>
+          <a href="https://www.bec-bagalkot.edu.in" target="_blank" rel="noopener"
+             class="text-primary small text-decoration-none">
+            www.bec-bagalkot.edu.in <i class="bi bi-box-arrow-up-right" style="font-size:.65rem;"></i>
+          </a>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- ===== Contact Form + Map ===== -->
+<section class="py-5 bg-white">
+  <div class="container">
+    <div class="row g-5">
+
+      <!-- Form -->
+      <div class="col-lg-7">
+        <span class="section-badge">Drop a Message</span>
+        <h2 class="section-title">Send Us a Message</h2>
+        <p class="text-muted mb-4">We typically respond within 24 hours.</p>
+
+        <!-- Success State -->
+        <div class="alert alert-success border-0 shadow-sm py-4 px-4 rounded-3 success-state" id="successMessage">
+          <div class="text-center">
+            <div style="font-size:3rem;margin-bottom:.5rem;">✅</div>
+            <h5 class="fw-bold mb-1">Message Sent!</h5>
+            <p class="text-muted mb-3">
+              Thank you for reaching out. We'll get back to you within 24 hours.
+            </p>
+            <button class="btn btn-outline-success btn-sm" id="sendAnotherBtn">
+              <i class="bi bi-arrow-left me-1"></i>Send Another
+            </button>
+          </div>
+        </div>
+
+        <!-- Form Card -->
+        <div class="contact-form-card card p-4 p-md-5" id="contactFormCard">
+            <form method="post" id="contactForm" novalidate>
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+            <div class="row g-3">
+              <!-- Name -->
+              <div class="col-sm-6">
+                <label for="contactName" class="form-label fw-semibold small">
+                  Your Name <span class="text-danger">*</span>
+                </label>
+                <div class="input-group">
+                  <span class="input-group-text bg-white"><i class="bi bi-person text-muted"></i></span>
+                  <input type="text" class="form-control" id="contactName" name="name"
+                         placeholder="Priya Sharma" required minlength="2">
+                  <div class="invalid-feedback">Please enter your name (min. 2 characters).</div>
+                </div>
+              </div>
+
+              <!-- Email -->
+              <div class="col-sm-6">
+                <label for="contactEmail" class="form-label fw-semibold small">
+                  Email Address <span class="text-danger">*</span>
+                </label>
+                <div class="input-group">
+                  <span class="input-group-text bg-white"><i class="bi bi-envelope text-muted"></i></span>
+                  <input type="email" class="form-control" id="contactEmail" name="email"
+                         placeholder="you@example.com" required>
+                  <div class="invalid-feedback">Please enter a valid email address.</div>
+                </div>
+              </div>
+
+              <!-- Phone (optional) -->
+              <div class="col-sm-6">
+                <label for="contactPhone" class="form-label fw-semibold small">
+                  Phone <span class="text-muted fw-normal">(Optional)</span>
+                </label>
+                <div class="input-group">
+                  <span class="input-group-text bg-white"><i class="bi bi-telephone text-muted"></i></span>
+                  <input type="tel" class="form-control" id="contactPhone" name="phone"
+                         placeholder="+91 98765 43210">
+                </div>
+              </div>
+
+              <!-- Subject -->
+              <div class="col-sm-6">
+                <label for="contactSubject" class="form-label fw-semibold small">
+                  Subject <span class="text-danger">*</span>
+                </label>
+                <select class="form-select" id="contactSubject" name="subject" required>
+                  <option value="" disabled selected>Select a subject…</option>
+                  <option value="general">General Inquiry</option>
+                  <option value="donation">About Food Donation</option>
+                  <option value="ngo">NGO Partnership</option>
+                  <option value="volunteer">Volunteering</option>
+                  <option value="technical">Technical Issue</option>
+                  <option value="feedback">Feedback / Suggestion</option>
+                  <option value="other">Other</option>
+                </select>
+                <div class="invalid-feedback">Please select a subject.</div>
+              </div>
+
+              <!-- Message -->
+              <div class="col-12">
+                <label for="contactMessage" class="form-label fw-semibold small">
+                  Message <span class="text-danger">*</span>
+                </label>
+                <textarea class="form-control" id="contactMessage" name="message"
+                          rows="5" placeholder="Tell us how we can help you…"
+                          required minlength="20" maxlength="1000"></textarea>
+                <div class="d-flex justify-content-between align-items-center mt-1">
+                  <div class="invalid-feedback" style="display:block;visibility:hidden;" id="msgError">
+                    Message must be at least 20 characters.
+                  </div>
+                  <span class="char-count ms-auto" id="charCount">0 / 1000</span>
+                </div>
+              </div>
+
+              <!-- How did you hear -->
+              <div class="col-12">
+                <label for="hearAbout" class="form-label fw-semibold small">
+                  How did you hear about us? <span class="text-muted fw-normal">(Optional)</span>
+                </label>
+                <select class="form-select" id="hearAbout" name="hear_about">
+                  <option value="" disabled selected>Select…</option>
+                  <option value="college">College / BEC</option>
+                  <option value="social">Social Media</option>
+                  <option value="friend">Friend / Word of Mouth</option>
+                  <option value="news">News / Article</option>
+                  <option value="google">Google Search</option>
+                  <option value="other">Other</option>
+                </select>
+              </div>
+
+              <!-- Submit -->
+              <div class="col-12">
+                <div class="d-flex align-items-center gap-3 flex-wrap">
+                  <button type="submit" class="btn btn-primary px-5 py-2" id="submitBtn">
+                    <i class="bi bi-send me-2"></i>Send Message
+                  </button>
+                  <button type="reset" class="btn btn-outline-secondary px-4 py-2">
+                    <i class="bi bi-x-circle me-1"></i>Clear
+                  </button>
+                </div>
+                <p class="text-muted small mt-3 mb-0">
+                  <i class="bi bi-shield-lock me-1"></i>
+                  Your information is kept private and never shared with third parties.
+                </p>
+              </div>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <!-- Map & Socials -->
+      <div class="col-lg-5">
+        <span class="section-badge">Find Us</span>
+        <h2 class="section-title">Location</h2>
+        <p class="text-muted mb-3">
+          Visit us at BEC Bagalkote during working hours.
+        </p>
+
+        <!-- Map Placeholder -->
+        <div class="map-placeholder mb-4">
+          <div style="font-size:3rem;margin-bottom:.5rem;opacity:.5;">🗺️</div>
+          <p class="mb-1 fw-semibold" style="opacity:.7;">Basaveshwar Engineering College</p>
+          <p class="small mb-2" style="opacity:.5;">Vidyanagar, Bagalkote, Karnataka</p>
+          <a href="https://maps.google.com/?q=Basaveshwar+Engineering+College+Bagalkote" target="_blank"
+             rel="noopener" class="btn btn-sm btn-outline-primary">
+            <i class="bi bi-map me-1"></i>Open in Google Maps
+          </a>
+        </div>
+
+        <!-- Office Hours -->
+        <div class="card border-0 shadow-sm p-4 rounded-3 mb-4">
+          <h6 class="fw-bold mb-3"><i class="bi bi-clock text-primary me-2"></i>Office Hours</h6>
+          <table class="table table-sm mb-0 small">
+            <tbody>
+              <tr>
+                <td class="text-muted border-0 ps-0">Monday – Friday</td>
+                <td class="fw-semibold border-0">9:00 AM – 5:00 PM</td>
+              </tr>
+              <tr>
+                <td class="text-muted border-0 ps-0">Saturday</td>
+                <td class="fw-semibold border-0">10:00 AM – 2:00 PM</td>
+              </tr>
+              <tr>
+                <td class="text-muted border-0 ps-0">Sunday</td>
+                <td class="text-danger fw-semibold border-0">Closed</td>
+              </tr>
+              <tr>
+                <td class="text-muted border-0 ps-0">Public Holidays</td>
+                <td class="text-danger fw-semibold border-0">Closed</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== FAQ Accordion ===== -->
+<section class="py-5 bg-light">
+  <div class="container">
+    <div class="row justify-content-center">
+      <div class="col-lg-8">
+        <div class="text-center mb-5">
+          <span class="section-badge">FAQ</span>
+          <h2 class="section-title">Frequently Asked Questions</h2>
+          <p class="section-subtitle">Quick answers to common questions about FoodShare.</p>
+        </div>
+
+        <div class="accordion" id="faqAccordion">
+
+          <!-- Q1 -->
+          <div class="accordion-item faq-item border mb-3 rounded-3 overflow-hidden shadow-sm">
+            <h2 class="accordion-header">
+              <button class="accordion-button" type="button"
+                      data-bs-toggle="collapse" data-bs-target="#faq1" aria-expanded="true">
+                <i class="bi bi-question-circle text-primary me-2"></i>
+                What is FoodShare and how does it work?
+              </button>
+            </h2>
+            <div id="faq1" class="accordion-collapse collapse show" data-bs-parent="#faqAccordion">
+              <div class="accordion-body">
+                FoodShare is a digital food donation and redistribution platform. Donors (restaurants,
+                households, event organisers) post surplus food listings. Registered NGOs and volunteers
+                can browse, claim, and arrange pickup — all tracked in real time. Admins verify and
+                moderate listings to ensure quality and safety.
+              </div>
+            </div>
+          </div>
+
+          <!-- Q2 -->
+          <div class="accordion-item faq-item border mb-3 rounded-3 overflow-hidden shadow-sm">
+            <h2 class="accordion-header">
+              <button class="accordion-button collapsed" type="button"
+                      data-bs-toggle="collapse" data-bs-target="#faq2">
+                <i class="bi bi-question-circle text-primary me-2"></i>
+                Is FoodShare free to use?
+              </button>
+            </h2>
+            <div id="faq2" class="accordion-collapse collapse" data-bs-parent="#faqAccordion">
+              <div class="accordion-body">
+                Yes! FoodShare is completely free for donors, NGOs, and volunteers. We are a
+                student-built, non-commercial platform developed as a social impact project.
+                There are no subscription fees, no transaction charges, and no hidden costs.
+              </div>
+            </div>
+          </div>
+
+          <!-- Q3 -->
+          <div class="accordion-item faq-item border mb-3 rounded-3 overflow-hidden shadow-sm">
+            <h2 class="accordion-header">
+              <button class="accordion-button collapsed" type="button"
+                      data-bs-toggle="collapse" data-bs-target="#faq3">
+                <i class="bi bi-question-circle text-primary me-2"></i>
+                How do I register as an NGO or volunteer?
+              </button>
+            </h2>
+            <div id="faq3" class="accordion-collapse collapse" data-bs-parent="#faqAccordion">
+              <div class="accordion-body">
+                Click <strong>Register</strong> in the navigation bar and choose your role:
+                <em>Donor</em>, <em>NGO</em>, or <em>Volunteer</em>. After submitting your details,
+                your account will be reviewed and activated by our admin team, usually within 24 hours.
+                You'll receive an email confirmation once approved.
+              </div>
+            </div>
+          </div>
+
+          <!-- Q4 -->
+          <div class="accordion-item faq-item border mb-3 rounded-3 overflow-hidden shadow-sm">
+            <h2 class="accordion-header">
+              <button class="accordion-button collapsed" type="button"
+                      data-bs-toggle="collapse" data-bs-target="#faq4">
+                <i class="bi bi-question-circle text-primary me-2"></i>
+                What types of food can be donated?
+              </button>
+            </h2>
+            <div id="faq4" class="accordion-collapse collapse" data-bs-parent="#faqAccordion">
+              <div class="accordion-body">
+                We accept all types of edible food: cooked meals, raw ingredients, packaged foods,
+                bakery items, dairy products, and fresh fruits &amp; vegetables. Food must be safe
+                for consumption — not expired, not spoiled. Each listing requires an expiry date
+                so recipients can plan pickups accordingly.
+              </div>
+            </div>
+          </div>
+
+          <!-- Q5 -->
+          <div class="accordion-item faq-item border mb-3 rounded-3 overflow-hidden shadow-sm">
+            <h2 class="accordion-header">
+              <button class="accordion-button collapsed" type="button"
+                      data-bs-toggle="collapse" data-bs-target="#faq5">
+                <i class="bi bi-question-circle text-primary me-2"></i>
+                How is food safety ensured?
+              </button>
+            </h2>
+            <div id="faq5" class="accordion-collapse collapse" data-bs-parent="#faqAccordion">
+              <div class="accordion-body">
+                All donations are reviewed by our admin team before going live. Donors must
+                provide accurate descriptions, quantities, and expiry information. NGOs and
+                volunteers can rate donations after pickup. Persistent safety issues lead to
+                account suspension. We encourage all users to report concerns immediately.
+              </div>
+            </div>
+          </div>
+
+          <!-- Q6 -->
+          <div class="accordion-item faq-item border mb-3 rounded-3 overflow-hidden shadow-sm">
+            <h2 class="accordion-header">
+              <button class="accordion-button collapsed" type="button"
+                      data-bs-toggle="collapse" data-bs-target="#faq6">
+                <i class="bi bi-question-circle text-primary me-2"></i>
+                Can I track my donation after posting?
+              </button>
+            </h2>
+            <div id="faq6" class="accordion-collapse collapse" data-bs-parent="#faqAccordion">
+              <div class="accordion-body">
+                Yes! Donors have a dedicated dashboard showing all posted donations and their current
+                status: <em>Pending → Approved → Claimed → Picked Up → Completed</em>.
+                You'll also receive email notifications at each key stage of the donation lifecycle.
+              </div>
+            </div>
+          </div>
+
+          <!-- Q7 -->
+          <div class="accordion-item faq-item border mb-3 rounded-3 overflow-hidden shadow-sm">
+            <h2 class="accordion-header">
+              <button class="accordion-button collapsed" type="button"
+                      data-bs-toggle="collapse" data-bs-target="#faq7">
+                <i class="bi bi-question-circle text-primary me-2"></i>
+                Is FoodShare available outside Bagalkote?
+              </button>
+            </h2>
+            <div id="faq7" class="accordion-collapse collapse" data-bs-parent="#faqAccordion">
+              <div class="accordion-body">
+                Currently, FoodShare is focused on Bagalkote and surrounding districts in North
+                Karnataka. We are actively working to expand to other cities. If you're from
+                another city and want to bring FoodShare there, please contact us — we'd love to
+                collaborate and onboard local NGO partners!
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Still have questions -->
+        <div class="text-center mt-5">
+          <p class="text-muted mb-3">Still have questions? We're here to help.</p>
+          <a href="mailto:hello@foodshare.in" class="btn btn-primary px-4">
+            <i class="bi bi-envelope me-2"></i>Email Us Directly
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+  'use strict';
+
+  // ── Character counter for message textarea ────────────────────────────────
+  const msgArea = document.getElementById('contactMessage');
+  const charCount = document.getElementById('charCount');
+  const msgError = document.getElementById('msgError');
+
+  if (msgArea) {
+    msgArea.addEventListener('input', () => {
+      const len = msgArea.value.length;
+      charCount.textContent = `${len} / 1000`;
+      charCount.style.color = len > 900 ? '#ef4444' : len > 700 ? '#f59e0b' : '#94a3b8';
+
+      if (len >= 20) {
+        msgError.style.visibility = 'hidden';
+        msgArea.classList.remove('is-invalid');
+        msgArea.classList.add('is-valid');
+      }
+    });
+  }
+
+  // ── Form submit (UI-only demo) ───────────────────────────────────────────
+  const form   = document.getElementById('contactForm');
+  const card   = document.getElementById('contactFormCard');
+  const success = document.getElementById('successMessage');
+  const submitBtn = document.getElementById('submitBtn');
+
+  if (form) {
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+
+      // Trigger Bootstrap validation
+      form.classList.add('was-validated');
+      if (!form.checkValidity()) {
+        const msgLen = msgArea ? msgArea.value.length : 20;
+        if (msgLen < 20) {
+          msgError.style.visibility = 'visible';
+        }
+        return;
+      }
+
+      // Simulate sending
+      submitBtn.disabled = true;
+      submitBtn.innerHTML = `<span class="spinner-border spinner-border-sm me-2"></span>Sending…`;
+
+      setTimeout(() => {
+        card.style.display = 'none';
+        success.style.display = 'block';
+        success.style.animation = 'fadeIn .4s ease';
+      }, 1200);
+    });
+  }
+
+  // ── Send another ─────────────────────────────────────────────────────────
+  const sendAgainBtn = document.getElementById('sendAnotherBtn');
+  if (sendAgainBtn) {
+    sendAgainBtn.addEventListener('click', () => {
+      success.style.display = 'none';
+      card.style.display = 'block';
+      form.reset();
+      form.classList.remove('was-validated');
+      submitBtn.disabled = false;
+      submitBtn.innerHTML = '<i class="bi bi-send me-2"></i>Send Message';
+      charCount.textContent = '0 / 1000';
+    });
+  }
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,349 @@
+{% extends 'base.html' %}
+
+{% block title %}My Collections | FoodShare NGO{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+
+  {# ── Page Header ── #}
+  <div class="d-flex align-items-start justify-content-between flex-wrap gap-3 mb-4">
+    <div>
+      <h2 class="fw-bold mb-1">
+        <i class="bi bi-collection-fill text-success me-2"></i>My Collections
+      </h2>
+      <p class="text-muted mb-0">Track and manage donations accepted by your organisation.</p>
+    </div>
+
+    {# Stats chips #}
+    <div class="d-flex gap-2 flex-wrap">
+      <span class="badge px-3 py-2 rounded-pill fw-semibold"
+            style="background:#dcfce7;color:#15803d;font-size:.85rem;">
+        <i class="bi bi-collection me-1"></i>
+        Total: {{ donations.total }}
+      </span>
+      <a href="{{ url_for('ngo.browse') }}"
+         class="btn btn-success btn-sm px-3 fw-semibold">
+        <i class="bi bi-search me-1"></i>Browse More
+      </a>
+    </div>
+  </div>
+
+  {# ── Flash Messages ── #}
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      {% for category, message in messages %}
+        <div class="alert alert-{{ 'danger' if category == 'error' else category }} alert-dismissible fade show" role="alert">
+          <i class="bi bi-{% if category == 'success' %}check-circle{% elif category in ('danger','error') %}exclamation-triangle{% else %}info-circle{% endif %} me-2"></i>
+          {{ message }}
+          <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+      {% endfor %}
+    {% endif %}
+  {% endwith %}
+
+  {# ── Filter Tabs ── #}
+  {% set filters = [
+    ('',          'All'),
+    ('accepted',  'Accepted'),
+    ('picked_up', 'Picked Up'),
+    ('delivered', 'Delivered'),
+    ('completed', 'Completed')
+  ] %}
+  <div class="card border-0 shadow-sm mb-4">
+    <div class="card-body py-2 px-3">
+      <ul class="nav nav-pills gap-1 flex-wrap">
+        {% for f_key, f_label in filters %}
+          {% set is_active = (status_filter == f_key) or (not status_filter and f_key == '') %}
+          <li class="nav-item">
+            <a href="{{ url_for('ngo.my_collections', status=f_key) }}"
+               class="nav-link py-1 px-3 {% if is_active %}active text-white{% else %}text-muted{% endif %}"
+               style="{% if is_active %}background:#16a34a;{% endif %}font-size:.875rem;">
+              {% if f_key == '' %}<i class="bi bi-grid me-1"></i>
+              {% elif f_key == 'accepted' %}<i class="bi bi-hand-thumbs-up me-1"></i>
+              {% elif f_key == 'picked_up' %}<i class="bi bi-truck me-1"></i>
+              {% elif f_key == 'delivered' %}<i class="bi bi-box-seam me-1"></i>
+              {% elif f_key == 'completed' %}<i class="bi bi-check-circle me-1"></i>
+              {% endif %}
+              {{ f_label }}
+            </a>
+          </li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+
+  {# ══════════════════════════════════════════
+     DONATION CARDS
+  ══════════════════════════════════════════ #}
+  {% if donations.items %}
+
+    <div class="row g-4">
+      {% for d in donations.items %}
+
+        {# Determine valid next statuses #}
+        {% if d.status == 'accepted' %}
+          {% set next_statuses = [('picked_up', 'Picked Up')] %}
+        {% elif d.status == 'picked_up' %}
+          {% set next_statuses = [('delivered', 'Delivered')] %}
+        {% elif d.status == 'delivered' %}
+          {% set next_statuses = [('completed', 'Completed')] %}
+        {% else %}
+          {% set next_statuses = [] %}
+        {% endif %}
+
+        <div class="col-12">
+          <div class="card border-0 shadow-sm h-100 donation-collection-card"
+               style="border-left:4px solid
+                 {% if d.status == 'accepted' %}#f59e0b
+                 {% elif d.status == 'picked_up' %}#06b6d4
+                 {% elif d.status == 'delivered' %}#8b5cf6
+                 {% elif d.status == 'completed' %}#16a34a
+                 {% else %}#94a3b8{% endif %} !important;">
+
+            <div class="card-body">
+              <div class="row g-3 align-items-start">
+
+                {# ── Food info ── #}
+                <div class="col-md-4">
+                  <div class="d-flex align-items-start gap-3">
+                    {# Emoji placeholder / small image #}
+                    {% if d.food_image %}
+                      <img src="{{ url_for('static', filename='uploads/' ~ d.food_image) }}"
+                           alt="{{ d.food_name }}"
+                           class="rounded-3 object-fit-cover"
+                           style="width:64px;height:64px;object-fit:cover;">
+                    {% else %}
+                      <div class="rounded-3 d-flex align-items-center justify-content-center bg-light"
+                           style="width:64px;height:64px;min-width:64px;font-size:2rem;">
+                        {% if d.food_category == 'cooked_food' %}🍲
+                        {% elif d.food_category == 'raw_ingredients' %}🥦
+                        {% elif d.food_category == 'packaged_food' %}📦
+                        {% elif d.food_category == 'bakery' %}🍞
+                        {% elif d.food_category == 'beverages' %}🧃
+                        {% elif d.food_category == 'dairy' %}🥛
+                        {% elif d.food_category == 'fruits_vegetables' %}🥗
+                        {% else %}🍱{% endif %}
+                      </div>
+                    {% endif %}
+
+                    <div class="flex-grow-1">
+                      <h6 class="fw-bold mb-1">{{ d.food_name }}</h6>
+                      <div class="d-flex flex-wrap gap-1 mb-1">
+                        <span class="badge rounded-pill px-2"
+                              style="background:#dcfce7;color:#15803d;font-size:.7rem;">
+                          {{ d.food_category.replace('_', ' ').title() }}
+                        </span>
+                        {% if d.food_type == 'vegetarian' %}
+                          <span class="badge rounded-pill px-2"
+                                style="background:#f0fdf4;color:#166534;border:1px solid #bbf7d0;font-size:.7rem;">
+                            🌿 Veg
+                          </span>
+                        {% else %}
+                          <span class="badge rounded-pill px-2"
+                                style="background:#fff7ed;color:#9a3412;border:1px solid #fed7aa;font-size:.7rem;">
+                            🔴 Non-Veg
+                          </span>
+                        {% endif %}
+                      </div>
+                      <div class="text-muted small">
+                        <i class="bi bi-person me-1"></i>{{ d.donor.full_name }}
+                        <span class="mx-1">·</span>
+                        <i class="bi bi-geo-alt me-1"></i>{{ d.city }}
+                      </div>
+                      <div class="text-muted small mt-1">
+                        <i class="bi bi-people me-1"></i>Serves ~{{ d.serves_people }}
+                        <span class="mx-1">·</span>
+                        <i class="bi bi-box me-1"></i>{{ d.quantity }}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {# ── Deadline + status badge ── #}
+                <div class="col-md-2">
+                  <div class="text-center">
+                    <div class="mb-2">
+                      <span class="badge px-3 py-2 rounded-pill fw-semibold status-{{ d.status }}"
+                            style="font-size:.8rem;
+                                   background:{% if d.status == 'accepted' %}#fef3c7;color:#92400e
+                                   {% elif d.status == 'picked_up' %}#cffafe;color:#155e75
+                                   {% elif d.status == 'delivered' %}#ede9fe;color:#5b21b6
+                                   {% elif d.status == 'completed' %}#d1fae5;color:#065f46
+                                   {% elif d.status == 'cancelled' %}#fee2e2;color:#991b1b
+                                   {% else %}#f1f5f9;color:#475569{% endif %};">
+                        {% if d.status == 'accepted' %}<i class="bi bi-hand-thumbs-up-fill me-1"></i>
+                        {% elif d.status == 'picked_up' %}<i class="bi bi-truck me-1"></i>
+                        {% elif d.status == 'delivered' %}<i class="bi bi-box-seam me-1"></i>
+                        {% elif d.status == 'completed' %}<i class="bi bi-check-circle-fill me-1"></i>
+                        {% else %}<i class="bi bi-x-circle me-1"></i>{% endif %}
+                        {{ d.status.replace('_', ' ').title() }}
+                      </span>
+                    </div>
+                    <div class="text-muted" style="font-size:.75rem;">
+                      <i class="bi bi-calendar-x me-1 text-warning"></i>
+                      <span class="fw-semibold text-warning">Deadline</span><br>
+                      {{ d.collection_deadline.strftime('%d %b %Y') }}<br>
+                      {{ d.collection_deadline.strftime('%I:%M %p') }}
+                    </div>
+                  </div>
+                </div>
+
+                {# ── Status Update Form ── #}
+                <div class="col-md-4">
+                  {% if next_statuses %}
+                    <form method="POST"
+                          action="{{ url_for('ngo.update_status', donation_id=d.id) }}"
+                          class="p-3 rounded-3"
+                          style="background:#f8fafc;border:1px solid #e2e8f0;">
+                      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                      <label class="form-label small fw-semibold text-muted mb-2">
+                        <i class="bi bi-arrow-right-circle me-1 text-success"></i>Update Status
+                      </label>
+                      <select name="new_status" class="form-select form-select-sm mb-2">
+                        {% for ns_key, ns_label in next_statuses %}
+                          <option value="{{ ns_key }}">{{ ns_label }}</option>
+                        {% endfor %}
+                      </select>
+                      <textarea name="notes"
+                                class="form-control form-control-sm mb-2"
+                                rows="2"
+                                placeholder="Add a note (optional)…"
+                                style="resize:none;"></textarea>
+                      <button type="submit"
+                              class="btn btn-success btn-sm w-100 fw-semibold">
+                        <i class="bi bi-arrow-up-circle me-1"></i>Update Status
+                      </button>
+                    </form>
+
+                  {% elif d.status == 'completed' %}
+                    <div class="p-3 rounded-3 text-center"
+                         style="background:#f0fdf4;border:1px solid #bbf7d0;">
+                      <i class="bi bi-check-circle-fill text-success" style="font-size:1.6rem;"></i>
+                      <div class="fw-semibold text-success mt-1">Completed ✓</div>
+                      <div class="text-muted small mt-1">
+                        This donation has been successfully distributed.
+                      </div>
+                    </div>
+
+                  {% elif d.status == 'cancelled' %}
+                    <div class="p-3 rounded-3 text-center"
+                         style="background:#fff1f2;border:1px solid #fecdd3;">
+                      <i class="bi bi-x-circle-fill text-danger" style="font-size:1.6rem;"></i>
+                      <div class="fw-semibold text-danger mt-1">Cancelled</div>
+                      <div class="text-muted small mt-1">
+                        This donation was cancelled.
+                      </div>
+                    </div>
+
+                  {% elif d.status == 'expired' %}
+                    <div class="p-3 rounded-3 text-center"
+                         style="background:#f8fafc;border:1px solid #e2e8f0;">
+                      <i class="bi bi-clock-history text-secondary" style="font-size:1.6rem;"></i>
+                      <div class="fw-semibold text-secondary mt-1">Expired</div>
+                      <div class="text-muted small mt-1">
+                        The collection deadline has passed.
+                      </div>
+                    </div>
+                  {% endif %}
+                </div>
+
+                {# ── View details button ── #}
+                <div class="col-md-2 d-flex align-items-center justify-content-center">
+                  <a href="{{ url_for('ngo.donation_detail', donation_id=d.id) }}"
+                     class="btn btn-outline-success btn-sm w-100 fw-semibold py-2">
+                    <i class="bi bi-eye me-1"></i>View<br class="d-none d-md-inline">Details
+                  </a>
+                </div>
+
+              </div>{# /inner row #}
+            </div>{# /card-body #}
+          </div>{# /card #}
+        </div>{# /col-12 #}
+
+      {% endfor %}
+    </div>{# /row #}
+
+    {# ── Pagination ── #}
+    {% if donations.pages > 1 %}
+    <nav aria-label="Collections pagination" class="mt-5">
+      <ul class="pagination justify-content-center gap-1">
+
+        {# Previous #}
+        <li class="page-item {% if not donations.has_prev %}disabled{% endif %}">
+          <a class="page-link rounded-2 border-0"
+             style="{% if donations.has_prev %}color:#16a34a;{% endif %}"
+             href="{% if donations.has_prev %}{{ url_for('ngo.my_collections', page=donations.prev_num, status=status_filter) }}{% else %}#{% endif %}"
+             aria-label="Previous">
+            <i class="bi bi-chevron-left"></i>
+          </a>
+        </li>
+
+        {# Page numbers #}
+        {% set radius = 2 %}
+        {% for p in range(1, donations.pages + 1) %}
+          {% if p == 1 or p == donations.pages
+             or (p >= donations.page - radius and p <= donations.page + radius) %}
+            {% if loop.changed(p > 1 and p < donations.page - radius) %}
+              <li class="page-item disabled"><span class="page-link border-0">…</span></li>
+            {% endif %}
+            <li class="page-item {% if p == donations.page %}active{% endif %}">
+              <a class="page-link rounded-2 border-0 fw-semibold"
+                 style="{% if p == donations.page %}background:#16a34a;color:#fff;{% else %}color:#16a34a;{% endif %}"
+                 href="{{ url_for('ngo.my_collections', page=p, status=status_filter) }}">
+                {{ p }}
+              </a>
+            </li>
+            {% if loop.changed(p < donations.pages and p > donations.page + radius) %}
+              <li class="page-item disabled"><span class="page-link border-0">…</span></li>
+            {% endif %}
+          {% endif %}
+        {% endfor %}
+
+        {# Next #}
+        <li class="page-item {% if not donations.has_next %}disabled{% endif %}">
+          <a class="page-link rounded-2 border-0"
+             style="{% if donations.has_next %}color:#16a34a;{% endif %}"
+             href="{% if donations.has_next %}{{ url_for('ngo.my_collections', page=donations.next_num, status=status_filter) }}{% else %}#{% endif %}"
+             aria-label="Next">
+            <i class="bi bi-chevron-right"></i>
+          </a>
+        </li>
+
+      </ul>
+      <p class="text-center text-muted small mt-2">
+        Page {{ donations.page }} of {{ donations.pages }}
+        ({{ donations.total }} collection{{ 's' if donations.total != 1 }})
+      </p>
+    </nav>
+    {% endif %}
+
+  {% else %}
+    {# ── Empty State ── #}
+    <div class="card border-0 shadow-sm">
+      <div class="card-body text-center py-5">
+        <div class="mb-3" style="font-size:4rem;">📭</div>
+        <h4 class="fw-bold mb-2">No Collections Yet</h4>
+        {% if status_filter %}
+          <p class="text-muted mb-4">
+            No donations with status
+            <strong>{{ status_filter.replace('_', ' ').title() }}</strong> found.
+          </p>
+          <a href="{{ url_for('ngo.my_collections') }}"
+             class="btn btn-outline-secondary me-2">
+            <i class="bi bi-x-circle me-1"></i>Clear Filter
+          </a>
+        {% else %}
+          <p class="text-muted mb-4">
+            Your organisation hasn't accepted any donations yet.
+            Browse available donations and start making a difference!
+          </p>
+        {% endif %}
+        <a href="{{ url_for('ngo.browse') }}" class="btn btn-success px-4 fw-semibold">
+          <i class="bi bi-search me-2"></i>Browse Donations
+        </a>
+      </div>
+    </div>
+  {% endif %}
+
+</div>{# /container #}
+{% endblock %}

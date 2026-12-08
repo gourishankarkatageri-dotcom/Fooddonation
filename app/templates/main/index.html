@@ -1,0 +1,425 @@
+{% extends "base.html" %}
+{% block title %}FoodShare – Share Food, Spread Hope | Bagalkote{% endblock %}
+
+{% block content %}
+
+<!-- Hero Section -->
+<section class="hero-section position-relative overflow-hidden">
+    <div class="hero-bg-shapes">
+        <div class="shape shape-1"></div>
+        <div class="shape shape-2"></div>
+        <div class="shape shape-3"></div>
+    </div>
+    <div class="container py-5">
+        <div class="row align-items-center min-vh-85 py-5">
+            <div class="col-lg-6">
+                <div class="hero-badge mb-3 animate-fade-up">
+                    <i class="bi bi-award-fill text-warning me-2"></i>
+                    Community Project — BEC Bagalkote
+                </div>
+                <h1 class="hero-title animate-fade-up" style="animation-delay: 0.1s;">
+                    Share Food.<br>
+                    <span class="text-gradient">Spread Hope.</span>
+                </h1>
+                <p class="hero-subtitle animate-fade-up" style="animation-delay: 0.2s;">
+                    Connect surplus food from restaurants, hotels, bakeries, and homes with NGOs
+                    and volunteers who deliver it to people in need. Every meal shared is a life touched.
+                </p>
+                <div class="hero-actions d-flex flex-wrap gap-3 animate-fade-up" style="animation-delay: 0.3s;">
+                    <a href="{{ url_for('auth.register') }}" class="btn btn-primary btn-hero">
+                        <i class="bi bi-gift-fill me-2"></i>Donate Food Now
+                    </a>
+                    <a href="{{ url_for('main.listings') }}" class="btn btn-outline-primary btn-hero">
+                        <i class="bi bi-search me-2"></i>Find Food
+                    </a>
+                </div>
+                <div class="hero-stats d-flex gap-4 mt-4 animate-fade-up" style="animation-delay: 0.4s;">
+                    <div class="hero-stat">
+                        <span class="fs-3 fw-bold text-primary">{{ stats.total_donations }}+</span>
+                        <small class="text-muted d-block">Donations Listed</small>
+                    </div>
+                    <div class="vr"></div>
+                    <div class="hero-stat">
+                        <span class="fs-3 fw-bold text-success">{{ stats.completed_donations }}+</span>
+                        <small class="text-muted d-block">Completed</small>
+                    </div>
+                    <div class="vr"></div>
+                    <div class="hero-stat">
+                        <span class="fs-3 fw-bold text-warning">{{ stats.people_served }}+</span>
+                        <small class="text-muted d-block">People Fed</small>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-6 d-none d-lg-block">
+                <div class="hero-visual position-relative">
+                    <div class="hero-card-floating card-1">
+                        <i class="bi bi-check-circle-fill text-success me-2"></i>
+                        <span class="small fw-semibold">Donation accepted by NGO!</span>
+                    </div>
+                    <div class="hero-illustration">
+                        <div class="food-emoji-grid">
+                            <div class="food-emoji-item animate-float" style="animation-delay: 0s;">🍱</div>
+                            <div class="food-emoji-item animate-float" style="animation-delay: 0.3s;">🥗</div>
+                            <div class="food-emoji-item animate-float" style="animation-delay: 0.6s;">🍞</div>
+                            <div class="food-emoji-item animate-float" style="animation-delay: 0.9s;">🍛</div>
+                            <div class="food-emoji-item animate-float" style="animation-delay: 1.2s;">🥘</div>
+                            <div class="food-emoji-item animate-float" style="animation-delay: 1.5s;">🍲</div>
+                            <div class="food-emoji-item animate-float" style="animation-delay: 1.8s;">🥙</div>
+                            <div class="food-emoji-item animate-float" style="animation-delay: 2.1s;">🍚</div>
+                            <div class="food-emoji-item animate-float" style="animation-delay: 2.4s;">🍜</div>
+                        </div>
+                    </div>
+                    <div class="hero-card-floating card-2">
+                        <i class="bi bi-people-fill text-primary me-2"></i>
+                        <span class="small fw-semibold">{{ stats.total_ngos + stats.total_volunteers }} NGOs & Volunteers</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scroll indicator -->
+    <div class="scroll-indicator text-center pb-3">
+        <i class="bi bi-chevron-double-down text-muted fs-5 animate-bounce"></i>
+    </div>
+</section>
+
+<!-- Impact Statistics -->
+<section class="py-5 bg-primary text-white">
+    <div class="container">
+        <div class="row g-4 text-center">
+            <div class="col-6 col-md-3">
+                <div class="impact-stat">
+                    <i class="bi bi-gift-fill fs-2 mb-2 text-warning"></i>
+                    <h2 class="display-6 fw-bold mb-0">{{ stats.total_donations }}+</h2>
+                    <p class="mb-0 opacity-75">Food Donations</p>
+                </div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="impact-stat">
+                    <i class="bi bi-people-fill fs-2 mb-2 text-warning"></i>
+                    <h2 class="display-6 fw-bold mb-0">{{ stats.people_served }}+</h2>
+                    <p class="mb-0 opacity-75">People Fed</p>
+                </div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="impact-stat">
+                    <i class="bi bi-building fs-2 mb-2 text-warning"></i>
+                    <h2 class="display-6 fw-bold mb-0">{{ stats.total_ngos }}+</h2>
+                    <p class="mb-0 opacity-75">NGO Partners</p>
+                </div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="impact-stat">
+                    <i class="bi bi-person-check-fill fs-2 mb-2 text-warning"></i>
+                    <h2 class="display-6 fw-bold mb-0">{{ stats.total_volunteers }}+</h2>
+                    <p class="mb-0 opacity-75">Volunteers</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- How It Works -->
+<section class="py-5 bg-light">
+    <div class="container py-4">
+        <div class="text-center mb-5">
+            <span class="section-badge">Simple Process</span>
+            <h2 class="section-title">How It Works</h2>
+            <p class="section-subtitle">From surplus food to a warm meal — in just a few steps</p>
+        </div>
+        <div class="row g-4">
+            <div class="col-md-3">
+                <div class="how-card text-center">
+                    <div class="how-step">1</div>
+                    <div class="how-icon mb-3">
+                        <i class="bi bi-person-plus-fill text-primary fs-2"></i>
+                    </div>
+                    <h5 class="fw-bold">Register</h5>
+                    <p class="text-muted small">Create a free account as a Donor, NGO, or Volunteer in minutes.</p>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="how-card text-center">
+                    <div class="how-step">2</div>
+                    <div class="how-icon mb-3">
+                        <i class="bi bi-clipboard-plus-fill text-success fs-2"></i>
+                    </div>
+                    <h5 class="fw-bold">List Surplus Food</h5>
+                    <p class="text-muted small">Donors post their surplus food with details, quantity, and pickup location.</p>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="how-card text-center">
+                    <div class="how-step">3</div>
+                    <div class="how-icon mb-3">
+                        <i class="bi bi-hand-index-thumb-fill text-warning fs-2"></i>
+                    </div>
+                    <h5 class="fw-bold">NGO Accepts</h5>
+                    <p class="text-muted small">NGOs or volunteers browse listings, accept donations, and coordinate pickup.</p>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="how-card text-center">
+                    <div class="how-step">4</div>
+                    <div class="how-icon mb-3">
+                        <i class="bi bi-emoji-smile-fill text-danger fs-2"></i>
+                    </div>
+                    <h5 class="fw-bold">Food Delivered</h5>
+                    <p class="text-muted small">Food reaches people in need. Track every step of the journey.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Food Categories -->
+<section class="py-5">
+    <div class="container py-4">
+        <div class="text-center mb-5">
+            <span class="section-badge">What We Accept</span>
+            <h2 class="section-title">Food Donation Categories</h2>
+            <p class="section-subtitle">We accept all types of safe, edible food donations</p>
+        </div>
+        <div class="row g-3">
+            {% set categories = [
+                ('🍛', 'Cooked Meals', 'Biryanis, curries, rice dishes', 'primary', 'cooked_meal'),
+                ('🥦', 'Fruits & Vegetables', 'Fresh produce, salads', 'success', 'fruits_vegetables'),
+                ('🥐', 'Bakery Items', 'Bread, cakes, pastries', 'warning', 'bakery'),
+                ('📦', 'Packaged Food', 'Sealed, non-perishable items', 'info', 'packaged_food'),
+                ('🥛', 'Dairy Products', 'Milk, yogurt, cheese', 'secondary', 'dairy'),
+                ('🌾', 'Raw Ingredients', 'Grains, pulses, spices', 'danger', 'raw_ingredients'),
+                ('☕', 'Beverages', 'Juices, tea, water', 'dark', 'beverages'),
+                ('🍿', 'Snacks', 'Biscuits, chips, nuts', 'primary', 'snacks'),
+            ] %}
+            {% for emoji, name, desc, color, cat in categories %}
+            <div class="col-6 col-md-4 col-lg-3">
+                <a href="{{ url_for('main.listings', category=cat) }}" class="category-card text-decoration-none">
+                    <div class="category-emoji">{{ emoji }}</div>
+                    <h6 class="fw-semibold mb-1">{{ name }}</h6>
+                    <small class="text-muted">{{ desc }}</small>
+                </a>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+
+<!-- Recent Donations -->
+{% if recent_donations %}
+<section class="py-5 bg-light">
+    <div class="container py-4">
+        <div class="d-flex justify-content-between align-items-center mb-5">
+            <div>
+                <span class="section-badge">Live Listings</span>
+                <h2 class="section-title mb-0">Available Food Now</h2>
+            </div>
+            <a href="{{ url_for('main.listings') }}" class="btn btn-outline-primary">
+                View All <i class="bi bi-arrow-right ms-1"></i>
+            </a>
+        </div>
+        <div class="row g-4">
+            {% for donation in recent_donations %}
+            <div class="col-md-6 col-lg-4">
+                <div class="donation-card h-100">
+                    <div class="donation-card-header">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <span class="badge-category badge-{{ 'veg' if donation.food_type == 'vegetarian' else 'nonveg' }}">
+                                <i class="bi bi-circle-fill me-1" style="font-size: 8px;"></i>
+                                {{ 'Vegetarian' if donation.food_type == 'vegetarian' else 'Non-Veg' if donation.food_type == 'non_vegetarian' else 'Vegan' }}
+                            </span>
+                            <span class="badge bg-success-subtle text-success">Available</span>
+                        </div>
+                        <div class="donation-food-icon mt-2">
+                            {% if donation.category == 'cooked_meal' %}🍛
+                            {% elif donation.category == 'fruits_vegetables' %}🥗
+                            {% elif donation.category == 'bakery' %}🥐
+                            {% elif donation.category == 'dairy' %}🥛
+                            {% elif donation.category == 'packaged_food' %}📦
+                            {% elif donation.category == 'raw_ingredients' %}🌾
+                            {% elif donation.category == 'beverages' %}☕
+                            {% else %}🍽️
+                            {% endif %}
+                        </div>
+                    </div>
+                    <div class="donation-card-body p-3">
+                        <h5 class="fw-bold mb-1">{{ donation.food_name }}</h5>
+                        <p class="text-muted small mb-2">{{ donation.category_display }}</p>
+                        <div class="d-flex flex-wrap gap-2 mb-3">
+                            <span class="info-badge"><i class="bi bi-people me-1"></i>Serves ~{{ donation.serves_people }}</span>
+                            <span class="info-badge"><i class="bi bi-box me-1"></i>{{ donation.quantity }}</span>
+                            <span class="info-badge"><i class="bi bi-geo-alt me-1"></i>{{ donation.pickup_city }}</span>
+                        </div>
+                        <div class="deadline-info mb-3">
+                            <i class="bi bi-clock text-warning me-1"></i>
+                            <small class="text-muted">Deadline: {{ donation.collection_deadline.strftime('%d %b, %I:%M %p') }}</small>
+                        </div>
+                        {% if current_user.is_authenticated and current_user.role in ['ngo', 'volunteer'] %}
+                        <a href="{{ url_for(current_user.role + '.donation_detail', donation_id=donation.id) }}"
+                           class="btn btn-primary btn-sm w-100">View & Accept</a>
+                        {% else %}
+                        <a href="{{ url_for('auth.login') }}" class="btn btn-outline-primary btn-sm w-100">
+                            Login to Accept
+                        </a>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+{% endif %}
+
+<!-- Our Mission -->
+<section class="py-5">
+    <div class="container py-4">
+        <div class="row align-items-center g-5">
+            <div class="col-lg-6">
+                <span class="section-badge">Our Mission</span>
+                <h2 class="section-title">Fighting Hunger with Technology</h2>
+                <p class="text-muted mb-4">
+                    India wastes approximately <strong>40% of its food production</strong> every year while millions
+                    go to bed hungry. FoodShare is our answer — a digital bridge between food surplus and food need.
+                </p>
+                <div class="mission-points">
+                    <div class="mission-point d-flex gap-3 mb-3">
+                        <div class="mission-icon"><i class="bi bi-leaf-fill text-success"></i></div>
+                        <div>
+                            <h6 class="fw-bold mb-1">Reduce Food Waste</h6>
+                            <p class="text-muted small mb-0">Redirect edible surplus food instead of discarding it.</p>
+                        </div>
+                    </div>
+                    <div class="mission-point d-flex gap-3 mb-3">
+                        <div class="mission-icon"><i class="bi bi-heart-fill text-danger"></i></div>
+                        <div>
+                            <h6 class="fw-bold mb-1">Feed the Needy</h6>
+                            <p class="text-muted small mb-0">Ensure nutritious meals reach people who need it most.</p>
+                        </div>
+                    </div>
+                    <div class="mission-point d-flex gap-3 mb-3">
+                        <div class="mission-icon"><i class="bi bi-people-fill text-primary"></i></div>
+                        <div>
+                            <h6 class="fw-bold mb-1">Build Community</h6>
+                            <p class="text-muted small mb-0">Connect donors, NGOs, volunteers in one platform.</p>
+                        </div>
+                    </div>
+                    <div class="mission-point d-flex gap-3">
+                        <div class="mission-icon"><i class="bi bi-graph-up-arrow text-warning"></i></div>
+                        <div>
+                            <h6 class="fw-bold mb-1">Track Impact</h6>
+                            <p class="text-muted small mb-0">Real-time tracking to ensure every donation makes it.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-6">
+                <div class="mission-visual">
+                    <div class="mission-card text-center p-4">
+                        <div class="display-1 mb-3">🌍</div>
+                        <h4 class="fw-bold mb-2">Food Safety First</h4>
+                        <p class="text-muted mb-4">We require preparation time and storage details to ensure only safe food is donated.</p>
+                        <div class="row g-3">
+                            <div class="col-6">
+                                <div class="safety-badge">
+                                    <i class="bi bi-clock-history text-primary fs-4 mb-2"></i>
+                                    <p class="small mb-0 fw-semibold">Prep Time Tracked</p>
+                                </div>
+                            </div>
+                            <div class="col-6">
+                                <div class="safety-badge">
+                                    <i class="bi bi-thermometer-half text-warning fs-4 mb-2"></i>
+                                    <p class="small mb-0 fw-semibold">Storage Info</p>
+                                </div>
+                            </div>
+                            <div class="col-6">
+                                <div class="safety-badge">
+                                    <i class="bi bi-calendar-check text-success fs-4 mb-2"></i>
+                                    <p class="small mb-0 fw-semibold">Deadline Set</p>
+                                </div>
+                            </div>
+                            <div class="col-6">
+                                <div class="safety-badge">
+                                    <i class="bi bi-shield-check text-danger fs-4 mb-2"></i>
+                                    <p class="small mb-0 fw-semibold">Verified Donors</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Who Can Use -->
+<section class="py-5 bg-light">
+    <div class="container py-4">
+        <div class="text-center mb-5">
+            <span class="section-badge">Who Can Join</span>
+            <h2 class="section-title">For Everyone in the Community</h2>
+        </div>
+        <div class="row g-4">
+            <div class="col-md-6 col-lg-3">
+                <div class="who-card text-center">
+                    <div class="who-icon" style="background: rgba(13,110,253,0.1);">
+                        <i class="bi bi-shop-window text-primary fs-2"></i>
+                    </div>
+                    <h5 class="fw-bold mt-3 mb-2">Restaurants & Hotels</h5>
+                    <p class="text-muted small">Post your daily surplus food instead of throwing it away.</p>
+                    <a href="{{ url_for('auth.register') }}" class="btn btn-sm btn-outline-primary">Join as Donor</a>
+                </div>
+            </div>
+            <div class="col-md-6 col-lg-3">
+                <div class="who-card text-center">
+                    <div class="who-icon" style="background: rgba(25,135,84,0.1);">
+                        <i class="bi bi-house-heart-fill text-success fs-2"></i>
+                    </div>
+                    <h5 class="fw-bold mt-3 mb-2">Individuals & Homes</h5>
+                    <p class="text-muted small">Have extra food from events? Share it with those who need it.</p>
+                    <a href="{{ url_for('auth.register') }}" class="btn btn-sm btn-outline-success">Join as Donor</a>
+                </div>
+            </div>
+            <div class="col-md-6 col-lg-3">
+                <div class="who-card text-center">
+                    <div class="who-icon" style="background: rgba(255,165,0,0.1);">
+                        <i class="bi bi-building-fill-check text-warning fs-2"></i>
+                    </div>
+                    <h5 class="fw-bold mt-3 mb-2">NGOs & Charities</h5>
+                    <p class="text-muted small">Browse and collect available food donations for your beneficiaries.</p>
+                    <a href="{{ url_for('auth.register') }}" class="btn btn-sm btn-outline-warning">Join as NGO</a>
+                </div>
+            </div>
+            <div class="col-md-6 col-lg-3">
+                <div class="who-card text-center">
+                    <div class="who-icon" style="background: rgba(220,53,69,0.1);">
+                        <i class="bi bi-bicycle text-danger fs-2"></i>
+                    </div>
+                    <h5 class="fw-bold mt-3 mb-2">Volunteers</h5>
+                    <p class="text-muted small">Help pick up and distribute food in your neighbourhood.</p>
+                    <a href="{{ url_for('auth.register') }}" class="btn btn-sm btn-outline-danger">Join as Volunteer</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- CTA Section -->
+<section class="cta-section py-5">
+    <div class="container py-4 text-center">
+        <h2 class="display-5 fw-bold text-white mb-3">Ready to Make a Difference?</h2>
+        <p class="text-white opacity-75 mb-4 fs-5">
+            Join hundreds of donors, NGOs and volunteers in Bagalkote fighting hunger, one meal at a time.
+        </p>
+        <div class="d-flex justify-content-center gap-3 flex-wrap">
+            <a href="{{ url_for('auth.register') }}" class="btn btn-light btn-lg px-4 fw-semibold">
+                <i class="bi bi-person-plus-fill me-2"></i>Get Started Free
+            </a>
+            <a href="{{ url_for('main.map_view') }}" class="btn btn-outline-light btn-lg px-4">
+                <i class="bi bi-map me-2"></i>View Food Map
+            </a>
+        </div>
+    </div>
+</section>
+
+{% endblock %}

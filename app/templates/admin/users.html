@@ -1,0 +1,368 @@
+{% extends "base.html" %}
+
+{% block title %}Manage Users – FoodShare Admin{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-4 py-4">
+
+  {# ── Page Header ───────────────────────────────────────────────── #}
+  <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-4">
+    <div>
+      <span class="section-badge">
+        <i class="bi bi-shield-lock-fill me-1"></i>Admin Panel
+      </span>
+      <h1 class="section-title mb-0">Manage Users</h1>
+      <p class="section-subtitle mb-0">View, filter, and manage all registered platform users</p>
+    </div>
+    <a href="{{ url_for('admin.dashboard') }}" class="btn btn-outline-secondary rounded-pill px-3">
+      <i class="bi bi-arrow-left me-1"></i>Back to Dashboard
+    </a>
+  </div>
+
+  {# ── Flash Messages ────────────────────────────────────────────── #}
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      {% for category, message in messages %}
+        <div class="alert alert-{{ 'danger' if category == 'error' else category }} alert-dismissible fade show rounded-3" role="alert">
+          <i class="bi bi-{{ 'exclamation-triangle' if category in ['error','danger'] else 'check-circle' }}-fill me-2"></i>
+          {{ message }}
+          <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+      {% endfor %}
+    {% endif %}
+  {% endwith %}
+
+  {# ── Summary Count Bar ─────────────────────────────────────────── #}
+  <div class="d-flex align-items-center gap-3 flex-wrap mb-3">
+    <span class="fw-semibold text-dark">
+      <i class="bi bi-people-fill me-1 text-primary"></i>
+      {{ users.total }} user{{ 's' if users.total != 1 }} found
+    </span>
+    {% if role_filter or search or status_filter %}
+      <span class="text-muted small">
+        <i class="bi bi-funnel-fill me-1"></i>Filters active
+      </span>
+      <a href="{{ url_for('admin.manage_users') }}" class="btn btn-sm btn-outline-secondary rounded-pill px-3">
+        <i class="bi bi-x-circle me-1"></i>Clear Filters
+      </a>
+    {% endif %}
+    <div class="ms-auto d-flex gap-2 flex-wrap">
+      <span class="badge bg-primary bg-opacity-15 text-primary rounded-pill px-3 py-2 fw-normal">
+        <i class="bi bi-gift me-1"></i>Donors
+      </span>
+      <span class="badge bg-warning bg-opacity-20 text-warning rounded-pill px-3 py-2 fw-normal">
+        <i class="bi bi-building me-1"></i>NGOs
+      </span>
+      <span class="badge bg-success bg-opacity-15 text-success rounded-pill px-3 py-2 fw-normal">
+        <i class="bi bi-person-check me-1"></i>Volunteers
+      </span>
+      <span class="badge bg-danger bg-opacity-15 text-danger rounded-pill px-3 py-2 fw-normal">
+        <i class="bi bi-shield-check me-1"></i>Admins
+      </span>
+    </div>
+  </div>
+
+  {# ── Filter Bar ────────────────────────────────────────────────── #}
+  <div class="dashboard-card border-0 shadow-sm mb-4">
+    <div class="card-body px-4 py-3">
+      <form method="get" action="{{ url_for('admin.manage_users') }}" id="filterForm">
+        <div class="row g-2 align-items-end">
+
+          {# Search #}
+          <div class="col-12 col-md-4">
+            <label for="search" class="form-label small fw-semibold text-muted mb-1">Search</label>
+            <div class="input-group">
+              <span class="input-group-text bg-light border-end-0">
+                <i class="bi bi-search text-muted"></i>
+              </span>
+              <input type="text" class="form-control border-start-0 ps-0 rounded-end-3"
+                     id="search" name="search"
+                     value="{{ search or '' }}"
+                     placeholder="Name, email, or phone…">
+            </div>
+          </div>
+
+          {# Role Filter #}
+          <div class="col-6 col-md-2">
+            <label for="role_filter" class="form-label small fw-semibold text-muted mb-1">Role</label>
+            <select class="form-select rounded-3" id="role_filter" name="role">
+              <option value="">All Roles</option>
+              <option value="donor"     {{ 'selected' if role_filter == 'donor' }}>Donor</option>
+              <option value="ngo"       {{ 'selected' if role_filter == 'ngo' }}>NGO</option>
+              <option value="volunteer" {{ 'selected' if role_filter == 'volunteer' }}>Volunteer</option>
+              <option value="admin"     {{ 'selected' if role_filter == 'admin' }}>Admin</option>
+            </select>
+          </div>
+
+          {# Status Filter #}
+          <div class="col-6 col-md-2">
+            <label for="status_filter" class="form-label small fw-semibold text-muted mb-1">Status</label>
+            <select class="form-select rounded-3" id="status_filter" name="status">
+              <option value="">All Status</option>
+              <option value="active"    {{ 'selected' if status_filter == 'active' }}>Active</option>
+              <option value="suspended" {{ 'selected' if status_filter == 'suspended' }}>Suspended</option>
+            </select>
+          </div>
+
+          {# Actions #}
+          <div class="col-12 col-md-4 d-flex gap-2">
+            <button type="submit" class="btn btn-primary rounded-3 px-4 fw-semibold flex-shrink-0">
+              <i class="bi bi-funnel-fill me-1"></i>Apply
+            </button>
+            <a href="{{ url_for('admin.manage_users') }}" class="btn btn-outline-secondary rounded-3 px-3">
+              <i class="bi bi-arrow-counterclockwise me-1"></i>Reset
+            </a>
+          </div>
+
+        </div>
+      </form>
+    </div>
+  </div>
+
+  {# ── Users Table ───────────────────────────────────────────────── #}
+  <div class="dashboard-card border-0 shadow-sm">
+    <div class="card-body p-0">
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0" id="usersTable">
+          <thead class="table-light">
+            <tr>
+              <th class="px-4 py-3 text-muted small fw-semibold" style="width:60px;">#</th>
+              <th class="py-3 text-muted small fw-semibold">User</th>
+              <th class="py-3 text-muted small fw-semibold d-none d-md-table-cell">Phone</th>
+              <th class="py-3 text-muted small fw-semibold">Role</th>
+              <th class="py-3 text-muted small fw-semibold d-none d-lg-table-cell">Activity</th>
+              <th class="py-3 text-muted small fw-semibold d-none d-lg-table-cell">City</th>
+              <th class="py-3 text-muted small fw-semibold">Status</th>
+              <th class="py-3 text-muted small fw-semibold d-none d-xl-table-cell">Joined</th>
+              <th class="py-3 pe-4 text-muted small fw-semibold text-end">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for user in users.items %}
+            <tr id="user-row-{{ user.id }}">
+
+              {# ID #}
+              <td class="px-4 py-3 text-muted small">#{{ user.id }}</td>
+
+              {# Name + Email #}
+              <td class="py-3">
+                <div class="d-flex align-items-center gap-2">
+                  <span class="user-avatar-sm rounded-circle d-flex align-items-center justify-content-center fw-bold flex-shrink-0"
+                        style="width:36px;height:36px;font-size:.85rem;
+                               background:{% if user.role=='donor' %}#dbeafe;color:#2563eb
+                               {% elif user.role=='ngo' %}#fef3c7;color:#d97706
+                               {% elif user.role=='volunteer' %}#dcfce7;color:#16a34a
+                               {% else %}#fee2e2;color:#dc2626{% endif %};">
+                    {{ user.name[0].upper() }}
+                  </span>
+                  <div>
+                    <div class="fw-semibold small">
+                      {{ user.name }}
+                      {% if user.is_verified %}
+                        <i class="bi bi-patch-check-fill text-success ms-1" title="Verified"></i>
+                      {% endif %}
+                    </div>
+                    <div class="text-muted" style="font-size:.74rem;">
+                      {{ user.email }}{% if user.organisation_name %} · {{ user.organisation_name }}{% endif %}
+                    </div>
+                  </div>
+                </div>
+              </td>
+
+              {# Phone #}
+              <td class="py-3 text-muted small d-none d-md-table-cell">
+                {{ user.phone or '—' }}
+              </td>
+
+              {# Role Badge #}
+              <td class="py-3">
+                {% if user.role == 'donor' %}
+                  <span class="badge bg-primary bg-opacity-15 text-primary rounded-pill fw-semibold px-3">
+                    <i class="bi bi-gift me-1"></i>Donor
+                  </span>
+                {% elif user.role == 'ngo' %}
+                  <span class="badge bg-warning bg-opacity-20 text-warning rounded-pill fw-semibold px-3">
+                    <i class="bi bi-building me-1"></i>NGO
+                  </span>
+                {% elif user.role == 'volunteer' %}
+                  <span class="badge bg-success bg-opacity-15 text-success rounded-pill fw-semibold px-3">
+                    <i class="bi bi-person-check me-1"></i>Volunteer
+                  </span>
+                {% elif user.role == 'admin' %}
+                  <span class="badge bg-danger bg-opacity-15 text-danger rounded-pill fw-semibold px-3">
+                    <i class="bi bi-shield-check me-1"></i>Admin
+                  </span>
+                {% else %}
+                  <span class="badge bg-secondary bg-opacity-15 text-secondary rounded-pill fw-semibold px-3">
+                    {{ user.role | title }}
+                  </span>
+                {% endif %}
+              </td>
+
+              {# Activity Summary #}
+              <td class="py-3 text-muted small d-none d-lg-table-cell">
+                {% if user.role == 'donor' %}
+                  <span class="badge bg-light text-dark border">{{ user.donations.count() }} posted</span>
+                {% elif user.role in ('ngo', 'volunteer') %}
+                  <span class="badge bg-light text-dark border">{{ user.accepted_donations.count() }} collections</span>
+                {% else %}—{% endif %}
+              </td>
+
+              {# City #}
+              <td class="py-3 text-muted small d-none d-lg-table-cell">
+                {% if user.city %}
+                  <i class="bi bi-geo-alt me-1"></i>{{ user.city }}
+                {% else %}—{% endif %}
+              </td>
+
+              {# Status #}
+              <td class="py-3">
+                {% if user.is_active %}
+                  <span class="badge bg-success bg-opacity-15 text-success rounded-pill fw-semibold px-3">
+                    <i class="bi bi-check-circle me-1"></i>Active
+                  </span>
+                {% else %}
+                  <span class="badge bg-danger bg-opacity-15 text-danger rounded-pill fw-semibold px-3">
+                    <i class="bi bi-slash-circle me-1"></i>Suspended
+                  </span>
+                {% endif %}
+              </td>
+
+              {# Joined #}
+              <td class="py-3 text-muted small d-none d-xl-table-cell">
+                {{ user.created_at.strftime('%d %b %Y') if user.created_at else '—' }}
+              </td>
+
+              {# Actions #}
+              <td class="py-3 pe-4 text-end">
+                <div class="d-flex justify-content-end gap-1">
+
+                  {# Verify / Unverify + Activate / Suspend Toggle #}
+                  {% if user.role != 'admin' %}
+                    <form method="post" action="{{ url_for('admin.toggle_verify_user', user_id=user.id) }}"
+                          class="d-inline">
+                      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                      <button type="submit"
+                              class="btn btn-sm {{ 'btn-success' if user.is_verified else 'btn-outline-primary' }} rounded-3 px-2"
+                              title="{{ 'Unverify Account' if user.is_verified else 'Verify Account' }}">
+                        <i class="bi bi-patch-check"></i>
+                        <span class="d-none d-xl-inline ms-1">{{ 'Verified' if user.is_verified else 'Verify' }}</span>
+                      </button>
+                    </form>
+                    <form method="post" action="{{ url_for('admin.toggle_user', user_id=user.id) }}"
+                          class="d-inline" id="toggleForm-{{ user.id }}">
+                      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                      {% if user.is_active %}
+                        <button type="submit"
+                                class="btn btn-sm btn-outline-warning rounded-3 px-2"
+                                title="Suspend User"
+                                onclick="return confirm('Suspend {{ user.name }}? They will lose access to the platform.')">
+                          <i class="bi bi-pause-circle"></i>
+                          <span class="d-none d-xl-inline ms-1">Suspend</span>
+                        </button>
+                      {% else %}
+                        <button type="submit"
+                                class="btn btn-sm btn-outline-success rounded-3 px-2"
+                                title="Activate User"
+                                onclick="return confirm('Activate {{ user.name }}? They will regain access to the platform.')">
+                          <i class="bi bi-play-circle"></i>
+                          <span class="d-none d-xl-inline ms-1">Activate</span>
+                        </button>
+                      {% endif %}
+                    </form>
+                  {% endif %}
+
+                  {# Delete User #}
+                  {% if user.role != 'admin' or current_user.id != user.id %}
+                    <form method="post" action="{{ url_for('admin.delete_user', user_id=user.id) }}"
+                          class="d-inline" id="deleteUserForm-{{ user.id }}">
+                      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                      <button type="submit"
+                              class="btn btn-sm btn-outline-danger rounded-3 px-2"
+                              title="Delete User"
+                              onclick="return confirm('⚠️ Permanently delete {{ user.name }}?\n\nThis will also remove all their donations and cannot be undone.')">
+                        <i class="bi bi-trash3"></i>
+                      </button>
+                    </form>
+                  {% endif %}
+
+                </div>
+              </td>
+
+            </tr>
+            {% else %}
+            <tr>
+              <td colspan="8" class="text-center py-5 text-muted">
+                <i class="bi bi-people fs-1 d-block mb-2 opacity-25"></i>
+                <span class="fw-semibold d-block">No users found</span>
+                <span class="small">Try adjusting your filters or search term.</span>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    {# ── Pagination ───────────────────────────────────────────────── #}
+    {% if users.pages > 1 %}
+    <div class="card-footer bg-transparent border-top d-flex align-items-center justify-content-between flex-wrap gap-2 px-4 py-3">
+      <div class="text-muted small">
+        Showing {{ users.per_page * (users.page - 1) + 1 }}–{{ [users.per_page * users.page, users.total] | min }}
+        of {{ users.total }} users
+      </div>
+      <nav aria-label="Users pagination">
+        <ul class="pagination pagination-sm mb-0 gap-1">
+
+          {# Previous #}
+          <li class="page-item {{ 'disabled' if not users.has_prev }}">
+            <a class="page-link rounded-3 border-0"
+               href="{{ url_for('admin.manage_users', page=users.prev_num, search=search, role=role_filter, status=status_filter) if users.has_prev else '#' }}"
+               aria-label="Previous">
+              <i class="bi bi-chevron-left"></i>
+            </a>
+          </li>
+
+          {# Page Numbers #}
+          {% for page_num in users.iter_pages(left_edge=1, right_edge=1, left_current=2, right_current=2) %}
+            {% if page_num %}
+              <li class="page-item {{ 'active' if page_num == users.page }}">
+                <a class="page-link rounded-3 border-0"
+                   href="{{ url_for('admin.manage_users', page=page_num, search=search, role=role_filter, status=status_filter) }}">
+                  {{ page_num }}
+                </a>
+              </li>
+            {% else %}
+              <li class="page-item disabled">
+                <span class="page-link border-0">…</span>
+              </li>
+            {% endif %}
+          {% endfor %}
+
+          {# Next #}
+          <li class="page-item {{ 'disabled' if not users.has_next }}">
+            <a class="page-link rounded-3 border-0"
+               href="{{ url_for('admin.manage_users', page=users.next_num, search=search, role=role_filter, status=status_filter) if users.has_next else '#' }}"
+               aria-label="Next">
+              <i class="bi bi-chevron-right"></i>
+            </a>
+          </li>
+
+        </ul>
+      </nav>
+    </div>
+    {% endif %}
+
+  </div>{# /dashboard-card #}
+</div>{# /container-fluid #}
+{% endblock %}
+
+
+{% block scripts %}
+<script>
+/* Auto-submit filter form on select change */
+document.querySelectorAll('#filterForm select').forEach(sel => {
+  sel.addEventListener('change', () => document.getElementById('filterForm').submit());
+});
+</script>
+{% endblock %}

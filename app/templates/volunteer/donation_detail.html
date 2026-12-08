@@ -1,0 +1,491 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ donation.food_name }} – Volunteer Detail | FoodShare{% endblock %}
+
+{% block head %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<style>
+  #donationMap { height: 280px; border-radius: 0.75rem; z-index: 0; }
+  .timeline-item { position: relative; padding-left: 2.5rem; padding-bottom: 1.5rem; }
+  .timeline-item:not(:last-child)::before {
+    content: ''; position: absolute; left: 0.65rem; top: 1.75rem;
+    bottom: 0; width: 2px; background: #e2e8f0;
+  }
+  .timeline-dot {
+    position: absolute; left: 0; top: 0.2rem;
+    width: 1.4rem; height: 1.4rem; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 0.65rem; flex-shrink: 0;
+  }
+  .status-step { flex: 1; text-align: center; }
+  .status-step .step-circle {
+    width: 2.25rem; height: 2.25rem; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    margin: 0 auto 0.4rem; font-size: 1rem; border: 2px solid #e2e8f0;
+    background: #f8fafc; color: #94a3b8; transition: all .3s;
+  }
+  .status-step.done .step-circle { background: #16a34a; border-color: #16a34a; color: #fff; }
+  .status-step.active .step-circle { background: #f59e0b; border-color: #f59e0b; color: #fff; box-shadow: 0 0 0 4px rgba(245,158,11,.2); }
+  .step-connector { flex: 1; height: 2px; background: #e2e8f0; align-self: center; margin-bottom: 1.4rem; }
+  .step-connector.done { background: #16a34a; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4 px-3 px-md-4">
+
+  {# ── Breadcrumb & Header ── #}
+  <div class="row mb-4">
+    <div class="col-12">
+      <nav aria-label="breadcrumb">
+        <ol class="breadcrumb mb-2 small">
+          <li class="breadcrumb-item"><a href="{{ url_for('volunteer.dashboard') }}" class="text-decoration-none text-success">Dashboard</a></li>
+          <li class="breadcrumb-item"><a href="{{ url_for('volunteer.browse') }}" class="text-decoration-none text-success">Browse</a></li>
+          <li class="breadcrumb-item active">{{ donation.food_name }}</li>
+        </ol>
+      </nav>
+      <div class="d-flex flex-column flex-sm-row align-items-sm-center justify-content-between gap-3">
+        <div>
+          <h2 class="fw-bold mb-1">{{ donation.food_name }}</h2>
+          <div class="d-flex flex-wrap gap-2">
+            {% if donation.food_type == 'vegetarian' %}
+              <span class="badge fw-semibold px-3 py-2 rounded-pill" style="background:#16a34a;">
+                <i class="bi bi-circle-fill me-1" style="font-size:0.5rem;"></i>Vegetarian
+              </span>
+            {% else %}
+              <span class="badge fw-semibold px-3 py-2 rounded-pill" style="background:#dc2626;">
+                <i class="bi bi-circle-fill me-1" style="font-size:0.5rem;"></i>Non-Vegetarian
+              </span>
+            {% endif %}
+            <span class="badge bg-light text-dark border fw-semibold px-3 py-2 rounded-pill">
+              <i class="bi bi-tag me-1 text-success"></i>{{ donation.food_category or 'General' }}
+            </span>
+          </div>
+        </div>
+        <a href="{{ url_for('volunteer.browse') }}" class="btn btn-outline-secondary fw-semibold flex-shrink-0">
+          <i class="bi bi-arrow-left me-1"></i>Back to Browse
+        </a>
+      </div>
+    </div>
+  </div>
+
+  {# ── Flash Messages ── #}
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      <div class="row mb-3">
+        <div class="col-12">
+          {% for category, message in messages %}
+            <div class="alert alert-{{ 'danger' if category == 'error' else category }} alert-dismissible fade show shadow-sm" role="alert">
+              <i class="bi bi-{{ 'exclamation-triangle-fill' if category in ['error','danger','warning'] else 'check-circle-fill' }} me-2"></i>
+              {{ message }}
+              <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+          {% endfor %}
+        </div>
+      </div>
+    {% endif %}
+  {% endwith %}
+
+  {# ── Status Tracker ── #}
+  <div class="card border-0 shadow-sm mb-4">
+    <div class="card-body p-3 p-md-4">
+      <h6 class="fw-bold text-muted text-uppercase small mb-4 letter-spacing-1">
+        <i class="bi bi-signpost-split me-2 text-success"></i>Donation Status
+      </h6>
+      {% set steps = ['posted', 'accepted', 'picked_up', 'delivered', 'completed'] %}
+      {% set step_icons = ['bi-megaphone', 'bi-hand-thumbs-up', 'bi-truck', 'bi-box-arrow-in-down', 'bi-check-circle'] %}
+      {% set step_labels = ['Posted', 'Accepted', 'Picked Up', 'Delivered', 'Completed'] %}
+      {% set current_idx = steps.index(donation.status) if donation.status in steps else 0 %}
+      <div class="d-flex align-items-start">
+        {% for i in range(steps | length) %}
+          <div class="status-step {{ 'done' if i < current_idx else ('active' if i == current_idx else '') }}">
+            <div class="step-circle">
+              <i class="bi {{ step_icons[i] }}"></i>
+            </div>
+            <div class="small fw-semibold {{ 'text-success' if i < current_idx else ('text-warning' if i == current_idx else 'text-muted') }}" style="font-size:0.7rem;">
+              {{ step_labels[i] }}
+            </div>
+          </div>
+          {% if not loop.last %}
+            <div class="step-connector {{ 'done' if i < current_idx else '' }}"></div>
+          {% endif %}
+        {% endfor %}
+      </div>
+      {% if donation.status == 'cancelled' %}
+        <div class="alert alert-danger mt-3 mb-0 py-2">
+          <i class="bi bi-x-circle-fill me-2"></i>This donation has been <strong>cancelled</strong>.
+        </div>
+      {% elif donation.status == 'expired' %}
+        <div class="alert alert-secondary mt-3 mb-0 py-2">
+          <i class="bi bi-calendar-x-fill me-2"></i>This donation has <strong>expired</strong>.
+        </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="row g-4">
+    {# ══ LEFT COLUMN ══ #}
+    <div class="col-12 col-lg-8">
+
+      {# Food Image #}
+      {% if donation.food_image %}
+        <div class="card border-0 shadow-sm mb-4 overflow-hidden">
+          <img src="{{ url_for('static', filename='uploads/' + donation.food_image) }}"
+               class="w-100 object-fit-cover"
+               style="max-height: 320px;"
+               alt="{{ donation.food_name }}">
+        </div>
+      {% endif %}
+
+      {# Food Details Grid #}
+      <div class="card border-0 shadow-sm mb-4">
+        <div class="card-header bg-white border-bottom py-3 px-4">
+          <h5 class="fw-bold mb-0"><i class="bi bi-info-circle me-2 text-success"></i>Food Details</h5>
+        </div>
+        <div class="card-body p-3 p-md-4">
+          {% if donation.food_description %}
+            <p class="text-muted mb-4">{{ donation.food_description }}</p>
+            <hr class="mb-4">
+          {% endif %}
+          <div class="row g-3">
+            <div class="col-6 col-md-4">
+              <div class="p-3 rounded-3 h-100" style="background:#f0fdf4;">
+                <div class="text-success mb-1"><i class="bi bi-box-seam fs-5"></i></div>
+                <div class="small text-muted fw-semibold">Quantity</div>
+                <div class="fw-bold text-dark">{{ donation.quantity }}</div>
+              </div>
+            </div>
+            <div class="col-6 col-md-4">
+              <div class="p-3 rounded-3 h-100" style="background:#f0fdf4;">
+                <div class="text-success mb-1"><i class="bi bi-people-fill fs-5"></i></div>
+                <div class="small text-muted fw-semibold">Serves People</div>
+                <div class="fw-bold text-dark">{{ donation.serves_people }}</div>
+              </div>
+            </div>
+            <div class="col-6 col-md-4">
+              <div class="p-3 rounded-3 h-100" style="background:#f0fdf4;">
+                <div class="text-success mb-1"><i class="bi bi-geo-alt-fill fs-5"></i></div>
+                <div class="small text-muted fw-semibold">City</div>
+                <div class="fw-bold text-dark">{{ donation.city }}</div>
+              </div>
+            </div>
+            {% if donation.preparation_datetime %}
+              <div class="col-6 col-md-4">
+                <div class="p-3 rounded-3 h-100" style="background:#fffbeb;">
+                  <div class="text-warning mb-1"><i class="bi bi-fire fs-5"></i></div>
+                  <div class="small text-muted fw-semibold">Prepared On</div>
+                  <div class="fw-bold text-dark">{{ donation.preparation_datetime.strftime('%d %b %Y, %I:%M %p') if donation.preparation_datetime.strftime is defined else donation.preparation_datetime }}</div>
+                </div>
+              </div>
+            {% endif %}
+            {% if donation.collection_deadline %}
+              <div class="col-6 col-md-4">
+                <div class="p-3 rounded-3 h-100" style="background:#fef2f2;">
+                  <div class="text-danger mb-1"><i class="bi bi-clock-history fs-5"></i></div>
+                  <div class="small text-muted fw-semibold">Collection Deadline</div>
+                  <div class="fw-bold text-dark">{{ donation.collection_deadline.strftime('%d %b %Y, %I:%M %p') if donation.collection_deadline.strftime is defined else donation.collection_deadline }}</div>
+                </div>
+              </div>
+            {% endif %}
+            {% if donation.storage_info %}
+              <div class="col-12 col-md-4">
+                <div class="p-3 rounded-3 h-100" style="background:#f0f9ff;">
+                  <div class="text-info mb-1"><i class="bi bi-thermometer-half fs-5"></i></div>
+                  <div class="small text-muted fw-semibold">Storage Info</div>
+                  <div class="fw-bold text-dark">{{ donation.storage_info }}</div>
+                </div>
+              </div>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+
+      {# Pickup Address & Map #}
+      <div class="card border-0 shadow-sm mb-4">
+        <div class="card-header bg-white border-bottom py-3 px-4">
+          <h5 class="fw-bold mb-0"><i class="bi bi-pin-map me-2 text-success"></i>Pickup Location</h5>
+        </div>
+        <div class="card-body p-3 p-md-4">
+          <div class="d-flex align-items-start gap-3 mb-3">
+            <div class="rounded-circle bg-success bg-opacity-10 d-flex align-items-center justify-content-center flex-shrink-0" style="width:40px;height:40px;">
+              <i class="bi bi-house-fill text-success"></i>
+            </div>
+            <div>
+              <div class="small text-muted fw-semibold mb-1">Full Address</div>
+              <p class="mb-0 fw-semibold text-dark">{{ donation.pickup_address }}</p>
+              <p class="mb-0 text-muted small">{{ donation.city }}</p>
+            </div>
+          </div>
+          {% if donation.lat and donation.lng %}
+            <div id="donationMap" class="mb-2"></div>
+            <small class="text-muted">
+              <i class="bi bi-crosshair me-1"></i>
+              Coordinates: {{ "%.4f"|format(donation.lat) }}, {{ "%.4f"|format(donation.lng) }}
+            </small>
+          {% else %}
+            <div class="alert alert-light border mb-0 py-2">
+              <i class="bi bi-map text-muted me-2"></i>
+              <small class="text-muted">No precise coordinates available for this location.</small>
+            </div>
+          {% endif %}
+        </div>
+      </div>
+
+      {# Tracking Timeline #}
+      <div class="card border-0 shadow-sm mb-4">
+        <div class="card-header bg-white border-bottom py-3 px-4">
+          <h5 class="fw-bold mb-0"><i class="bi bi-activity me-2 text-success"></i>Activity Timeline</h5>
+        </div>
+        <div class="card-body p-3 p-md-4">
+          {% if tracking %}
+            <div class="timeline">
+              {% for event in tracking %}
+                <div class="timeline-item">
+                  <div class="timeline-dot
+                    {% if event.status == 'completed' %}bg-success text-white
+                    {% elif event.status == 'delivered' %}bg-primary text-white
+                    {% elif event.status == 'picked_up' %}bg-warning text-white
+                    {% elif event.status == 'accepted' %}bg-info text-white
+                    {% elif event.status in ['cancelled','expired'] %}bg-danger text-white
+                    {% else %}bg-secondary text-white{% endif %}">
+                    <i class="bi
+                      {% if event.status == 'completed' %}bi-check-lg
+                      {% elif event.status == 'delivered' %}bi-box-arrow-in-down
+                      {% elif event.status == 'picked_up' %}bi-truck
+                      {% elif event.status == 'accepted' %}bi-hand-thumbs-up
+                      {% elif event.status == 'posted' %}bi-megaphone
+                      {% elif event.status == 'cancelled' %}bi-x-lg
+                      {% elif event.status == 'expired' %}bi-calendar-x
+                      {% else %}bi-circle{% endif %}"></i>
+                  </div>
+                  <div class="card border-0 bg-light rounded-3 p-3">
+                    <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-1">
+                      <span class="fw-bold text-dark">{{ event.status | replace('_', ' ') | title }}</span>
+                      <small class="text-muted">
+                        {{ event.timestamp.strftime('%d %b %Y, %I:%M %p') if event.timestamp.strftime is defined else event.timestamp }}
+                      </small>
+                    </div>
+                    {% if event.notes %}
+                      <p class="text-muted small mb-1">{{ event.notes }}</p>
+                    {% endif %}
+                    {% if event.updated_by %}
+                      <small class="text-muted">
+                        <i class="bi bi-person-fill me-1 text-success"></i>
+                        Updated by <strong>{{ event.updated_by.full_name }}</strong>
+                        <span class="badge bg-success bg-opacity-10 text-success ms-1 fw-semibold" style="font-size:0.65rem;">
+                          {{ event.updated_by.role | title }}
+                        </span>
+                      </small>
+                    {% endif %}
+                  </div>
+                </div>
+              {% endfor %}
+            </div>
+          {% else %}
+            <div class="text-center py-4">
+              <i class="bi bi-clock-history fs-2 text-muted mb-2 d-block"></i>
+              <p class="text-muted mb-0">No activity recorded yet.</p>
+            </div>
+          {% endif %}
+        </div>
+      </div>
+
+    </div>{# /col-lg-8 #}
+
+    {# ══ RIGHT COLUMN ══ #}
+    <div class="col-12 col-lg-4">
+
+      {# ── Accept / Update Status Action Card ── #}
+      <div class="card border-0 shadow-sm mb-4">
+        <div class="card-header py-3 px-4 border-bottom" style="background: linear-gradient(135deg, #f0fdf4, #dcfce7);">
+          <h5 class="fw-bold mb-0 text-success"><i class="bi bi-lightning-charge-fill me-2"></i>Volunteer Actions</h5>
+        </div>
+        <div class="card-body p-3 p-md-4">
+          {% if donation.status == 'posted' and not donation.accepted_by %}
+            {# Accept Button #}
+            <p class="text-muted small mb-3">This donation is available. Accept it to begin the pickup process.</p>
+            <form method="POST" action="{{ url_for('volunteer.accept_donation', donation_id=donation.id) }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() if csrf_token is defined else '' }}">
+              <div class="d-grid">
+                <button type="submit" class="btn btn-success fw-bold py-3 fs-6"
+                        onclick="return confirm('Accept this pickup assignment?')">
+                  <i class="bi bi-hand-thumbs-up-fill me-2"></i>Accept Pickup
+                </button>
+              </div>
+            </form>
+          {% elif donation.accepted_by and donation.accepted_by.id == current_user.id %}
+            {# Status Update Form #}
+            <p class="text-muted small mb-3">Update the pickup progress for this donation.</p>
+            <form method="POST" action="{{ url_for('volunteer.update_status', donation_id=donation.id) }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() if csrf_token is defined else '' }}">
+              <div class="mb-3">
+                <label class="form-label small fw-semibold">New Status</label>
+                <select name="status" class="form-select fw-semibold" required>
+                  {% if donation.status == 'accepted' %}
+                    <option value="picked_up"><i class="bi bi-truck"></i> Mark as Picked Up</option>
+                  {% elif donation.status == 'picked_up' %}
+                    <option value="delivered">Mark as Delivered</option>
+                  {% elif donation.status == 'delivered' %}
+                    <option value="completed">Mark as Completed</option>
+                  {% endif %}
+                </select>
+              </div>
+              <div class="mb-3">
+                <label class="form-label small fw-semibold">Notes <span class="text-muted fw-normal">(optional)</span></label>
+                <textarea name="notes" class="form-control" rows="3"
+                          placeholder="Add any notes about this update..."></textarea>
+              </div>
+              <div class="d-grid">
+                <button type="submit" class="btn btn-warning fw-bold text-dark py-2">
+                  <i class="bi bi-arrow-up-circle me-2"></i>Update Status
+                </button>
+              </div>
+            </form>
+          {% elif donation.accepted_by and donation.accepted_by.id != current_user.id %}
+            <div class="alert alert-warning mb-0 py-3">
+              <i class="bi bi-exclamation-triangle-fill me-2"></i>
+              This donation has already been accepted by another volunteer.
+            </div>
+          {% elif donation.status in ['completed', 'cancelled', 'expired'] %}
+            <div class="text-center py-3">
+              <i class="bi bi-check-circle-fill text-success fs-2 mb-2 d-block"></i>
+              <p class="mb-0 fw-semibold text-muted">
+                This donation is <strong>{{ donation.status | title }}</strong>.
+              </p>
+            </div>
+          {% endif %}
+        </div>
+      </div>
+
+      {# Donor Info Card #}
+      <div class="card border-0 shadow-sm mb-4">
+        <div class="card-header bg-white border-bottom py-3 px-4">
+          <h5 class="fw-bold mb-0"><i class="bi bi-person-circle me-2 text-success"></i>Donor Information</h5>
+        </div>
+        <div class="card-body p-3 p-md-4">
+          <div class="d-flex align-items-center gap-3 mb-3">
+            <div class="rounded-circle bg-success bg-opacity-10 d-flex align-items-center justify-content-center flex-shrink-0"
+                 style="width:50px;height:50px;">
+              <i class="bi bi-person-fill text-success fs-4"></i>
+            </div>
+            <div>
+              <div class="fw-bold text-dark">{{ donation.donor.full_name }}</div>
+              <div class="small text-muted">{{ donation.donor.role | title }}</div>
+              {% if donation.donor.organisation_name %}
+                <div class="small text-muted"><i class="bi bi-building me-1"></i>{{ donation.donor.organisation_name }}</div>
+              {% endif %}
+            </div>
+          </div>
+          <ul class="list-unstyled mb-0 small">
+            {% if donation.donor.city %}
+              <li class="d-flex align-items-center gap-2 mb-2 text-muted">
+                <i class="bi bi-geo-alt-fill text-success"></i>
+                <span>{{ donation.donor.city }}</span>
+              </li>
+            {% endif %}
+            {% if donation.donor.phone and donation.accepted_by and donation.accepted_by.id == current_user.id %}
+              <li class="d-flex align-items-center gap-2 mb-2 text-muted">
+                <i class="bi bi-telephone-fill text-success"></i>
+                <a href="tel:{{ donation.donor.phone }}" class="text-decoration-none text-dark fw-semibold">{{ donation.donor.phone }}</a>
+              </li>
+            {% endif %}
+            <li class="d-flex align-items-center gap-2 text-muted">
+              <i class="bi bi-calendar3 text-success"></i>
+              <span>Member since {{ donation.donor.created_at.strftime('%b %Y') if donation.donor.created_at.strftime is defined else donation.donor.created_at }}</span>
+            </li>
+          </ul>
+        </div>
+      </div>
+
+      {# Volunteer Info Card #}
+      <div class="card border-0 shadow-sm mb-4">
+        <div class="card-header bg-white border-bottom py-3 px-4">
+          <h5 class="fw-bold mb-0"><i class="bi bi-person-badge me-2 text-success"></i>Assigned Volunteer</h5>
+        </div>
+        <div class="card-body p-3 p-md-4">
+          {% if donation.accepted_by %}
+            <div class="d-flex align-items-center gap-3 mb-3">
+              <div class="rounded-circle bg-warning bg-opacity-10 d-flex align-items-center justify-content-center flex-shrink-0"
+                   style="width:50px;height:50px;">
+                <i class="bi bi-truck text-warning fs-4"></i>
+              </div>
+              <div>
+                <div class="fw-bold text-dark">{{ donation.accepted_by.full_name }}</div>
+                <div class="small text-muted">Volunteer</div>
+                {% if donation.accepted_by.id == current_user.id %}
+                  <span class="badge bg-success bg-opacity-10 text-success fw-semibold small">You</span>
+                {% endif %}
+              </div>
+            </div>
+            <ul class="list-unstyled mb-0 small">
+              {% if donation.accepted_by.city %}
+                <li class="d-flex align-items-center gap-2 mb-2 text-muted">
+                  <i class="bi bi-geo-alt-fill text-warning"></i>
+                  <span>{{ donation.accepted_by.city }}</span>
+                </li>
+              {% endif %}
+              {% if donation.accepted_by.phone and donation.accepted_by.id == current_user.id %}
+                <li class="d-flex align-items-center gap-2 text-muted">
+                  <i class="bi bi-telephone-fill text-warning"></i>
+                  <a href="tel:{{ donation.accepted_by.phone }}" class="text-decoration-none text-dark fw-semibold">{{ donation.accepted_by.phone }}</a>
+                </li>
+              {% endif %}
+            </ul>
+          {% else %}
+            <div class="text-center py-3">
+              <i class="bi bi-person-dash fs-2 text-muted mb-2 d-block"></i>
+              <p class="text-muted small mb-0">No volunteer assigned yet.</p>
+            </div>
+          {% endif %}
+        </div>
+      </div>
+
+      {# Meta Info #}
+      <div class="card border-0 shadow-sm">
+        <div class="card-body p-3 p-md-4">
+          <h6 class="fw-bold text-muted small text-uppercase mb-3">Donation Info</h6>
+          <ul class="list-unstyled mb-0 small">
+            <li class="d-flex justify-content-between mb-2">
+              <span class="text-muted">Reference ID</span>
+              <span class="fw-semibold font-monospace">#{{ '%05d'|format(donation.id) }}</span>
+            </li>
+            <li class="d-flex justify-content-between mb-2">
+              <span class="text-muted">Listed On</span>
+              <span class="fw-semibold">{{ donation.created_at.strftime('%d %b %Y') if donation.created_at.strftime is defined else donation.created_at }}</span>
+            </li>
+            <li class="d-flex justify-content-between">
+              <span class="text-muted">Last Updated</span>
+              <span class="fw-semibold">{{ donation.updated_at.strftime('%d %b %Y') if donation.updated_at.strftime is defined else donation.updated_at }}</span>
+            </li>
+          </ul>
+        </div>
+      </div>
+
+    </div>{# /col-lg-4 #}
+  </div>{# /row #}
+</div>
+{% endblock %}
+
+{% block scripts %}
+{% if donation.lat and donation.lng %}
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+  document.addEventListener('DOMContentLoaded', function () {
+    var lat = {{ donation.lat }};
+    var lng = {{ donation.lng }};
+    var map = L.map('donationMap', { scrollWheelZoom: false }).setView([lat, lng], 15);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+      maxZoom: 19
+    }).addTo(map);
+    var icon = L.divIcon({
+      html: '<div style="background:#16a34a;color:#fff;width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;border:3px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.3);font-size:1rem;">📦</div>',
+      iconSize: [34, 34], iconAnchor: [17, 34], popupAnchor: [0, -36], className: ''
+    });
+    L.marker([lat, lng], { icon: icon }).addTo(map)
+      .bindPopup('<strong>{{ donation.food_name }}</strong><br><small>{{ donation.pickup_address }}</small>')
+      .openPopup();
+  });
+</script>
+{% endif %}
+{% endblock %}

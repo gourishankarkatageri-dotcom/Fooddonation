@@ -1,0 +1,199 @@
+{% extends "base.html" %}
+{% block title %}Donor Dashboard – FoodShare{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-4 py-4">
+    <!-- Page Header -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="h3 fw-bold mb-1">
+                <i class="bi bi-gift-fill text-primary me-2"></i>Donor Dashboard
+            </h1>
+            <p class="text-muted mb-0">Welcome back, {{ current_user.full_name }}! Manage your food donations.</p>
+        </div>
+        <a href="{{ url_for('donor.add_donation') }}" class="btn btn-primary">
+            <i class="bi bi-plus-lg me-2"></i>Add Donation
+        </a>
+    </div>
+
+    <!-- Stats Cards -->
+    <div class="row g-4 mb-4">
+        <div class="col-6 col-md-4 col-lg-2">
+            <div class="stat-card">
+                <div class="stat-icon bg-primary-subtle">
+                    <i class="bi bi-gift text-primary fs-4"></i>
+                </div>
+                <h3 class="stat-number">{{ total }}</h3>
+                <p class="stat-label">Total Donations</p>
+            </div>
+        </div>
+        <div class="col-6 col-md-4 col-lg-2">
+            <div class="stat-card">
+                <div class="stat-icon bg-info-subtle">
+                    <i class="bi bi-clock text-info fs-4"></i>
+                </div>
+                <h3 class="stat-number">{{ available }}</h3>
+                <p class="stat-label">Available</p>
+            </div>
+        </div>
+        <div class="col-6 col-md-4 col-lg-2">
+            <div class="stat-card">
+                <div class="stat-icon bg-warning-subtle">
+                    <i class="bi bi-hand-index-thumb text-warning fs-4"></i>
+                </div>
+                <h3 class="stat-number">{{ accepted }}</h3>
+                <p class="stat-label">Accepted</p>
+            </div>
+        </div>
+        <div class="col-6 col-md-4 col-lg-2">
+            <div class="stat-card">
+                <div class="stat-icon bg-primary-subtle">
+                    <i class="bi bi-box-arrow-up text-primary fs-4"></i>
+                </div>
+                <h3 class="stat-number">{{ picked_up }}</h3>
+                <p class="stat-label">Picked Up</p>
+            </div>
+        </div>
+        <div class="col-6 col-md-4 col-lg-2">
+            <div class="stat-card">
+                <div class="stat-icon bg-danger-subtle">
+                    <i class="bi bi-truck text-danger fs-4"></i>
+                </div>
+                <h3 class="stat-number">{{ delivered }}</h3>
+                <p class="stat-label">Delivered</p>
+            </div>
+        </div>
+        <div class="col-6 col-md-4 col-lg-2">
+            <div class="stat-card">
+                <div class="stat-icon bg-success-subtle">
+                    <i class="bi bi-check-circle text-success fs-4"></i>
+                </div>
+                <h3 class="stat-number">{{ completed }}</h3>
+                <p class="stat-label">Completed</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <!-- Recent Donations -->
+        <div class="col-lg-8">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-header bg-white border-0 d-flex justify-content-between align-items-center py-3">
+                    <h5 class="fw-bold mb-0"><i class="bi bi-clock-history me-2 text-primary"></i>Recent Donations</h5>
+                    <a href="{{ url_for('donor.my_donations') }}" class="btn btn-sm btn-outline-primary">View All</a>
+                </div>
+                <div class="card-body p-0">
+                    {% if recent %}
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th class="ps-3">Food Item</th>
+                                    <th>Quantity</th>
+                                    <th>Status</th>
+                                    <th>Posted</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for donation in recent %}
+                                <tr>
+                                    <td class="ps-3">
+                                        <div class="fw-semibold">{{ donation.food_name }}</div>
+                                        <small class="text-muted">{{ donation.category_display }}</small>
+                                    </td>
+                                    <td>
+                                        <span class="text-muted small">{{ donation.quantity }}</span>
+                                    </td>
+                                    <td>
+                                        {% set status_classes = {
+                                            'posted': 'bg-info-subtle text-info',
+                                            'accepted': 'bg-warning-subtle text-warning',
+                                            'picked_up': 'bg-primary-subtle text-primary',
+                                            'delivered': 'bg-secondary-subtle text-secondary',
+                                            'completed': 'bg-success-subtle text-success',
+                                            'expired': 'bg-danger-subtle text-danger',
+                                            'cancelled': 'bg-dark-subtle text-dark'
+                                        } %}
+                                        <span class="badge {{ status_classes.get(donation.status, 'bg-secondary') }} rounded-pill">
+                                            {{ donation.status_display }}
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <small class="text-muted">{{ donation.created_at.strftime('%d %b %Y') }}</small>
+                                    </td>
+                                    <td>
+                                        <a href="{{ url_for('donor.donation_detail', donation_id=donation.id) }}"
+                                           class="btn btn-sm btn-outline-primary">
+                                            <i class="bi bi-eye"></i>
+                                        </a>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% else %}
+                    <div class="text-center py-5">
+                        <div class="display-1 mb-3">🍽️</div>
+                        <h5 class="text-muted">No donations yet</h5>
+                        <p class="text-muted">Start by adding your first food donation!</p>
+                        <a href="{{ url_for('donor.add_donation') }}" class="btn btn-primary">
+                            <i class="bi bi-plus-lg me-2"></i>Add Donation
+                        </a>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Quick Actions & Tips -->
+        <div class="col-lg-4">
+            <div class="card border-0 shadow-sm mb-4">
+                <div class="card-header bg-white border-0 py-3">
+                    <h5 class="fw-bold mb-0"><i class="bi bi-lightning-fill me-2 text-warning"></i>Quick Actions</h5>
+                </div>
+                <div class="card-body">
+                    <div class="d-grid gap-2">
+                        <a href="{{ url_for('donor.add_donation') }}" class="btn btn-primary">
+                            <i class="bi bi-plus-circle me-2"></i>Add New Donation
+                        </a>
+                        <a href="{{ url_for('donor.my_donations') }}" class="btn btn-outline-primary">
+                            <i class="bi bi-list-ul me-2"></i>View All Donations
+                        </a>
+                        <a href="{{ url_for('main.map_view') }}" class="btn btn-outline-secondary">
+                            <i class="bi bi-map me-2"></i>View Food Map
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-white border-0 py-3">
+                    <h5 class="fw-bold mb-0"><i class="bi bi-lightbulb-fill me-2 text-warning"></i>Food Safety Tips</h5>
+                </div>
+                <div class="card-body">
+                    <ul class="list-unstyled">
+                        <li class="d-flex gap-2 mb-2">
+                            <i class="bi bi-check-circle-fill text-success mt-1 flex-shrink-0"></i>
+                            <small>Only donate food that is safe to eat and was prepared hygienically.</small>
+                        </li>
+                        <li class="d-flex gap-2 mb-2">
+                            <i class="bi bi-check-circle-fill text-success mt-1 flex-shrink-0"></i>
+                            <small>Set a realistic collection deadline (not more than 4-6 hours for cooked food).</small>
+                        </li>
+                        <li class="d-flex gap-2 mb-2">
+                            <i class="bi bi-check-circle-fill text-success mt-1 flex-shrink-0"></i>
+                            <small>Mention if food contains allergens (nuts, dairy, etc.).</small>
+                        </li>
+                        <li class="d-flex gap-2">
+                            <i class="bi bi-check-circle-fill text-success mt-1 flex-shrink-0"></i>
+                            <small>Keep food covered and at proper temperature until pickup.</small>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

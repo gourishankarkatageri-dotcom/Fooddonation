@@ -1,0 +1,420 @@
+{% extends "base.html" %}
+
+{% block title %}{{ donation.food_name }} – Donation Detail | FoodShare{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+
+  {# ── Breadcrumb ── #}
+  <nav aria-label="breadcrumb" class="mb-4">
+    <ol class="breadcrumb small">
+      <li class="breadcrumb-item">
+        <a href="{{ url_for('donor.dashboard') }}" class="text-decoration-none">
+          <i class="bi bi-house-door-fill me-1"></i>Dashboard
+        </a>
+      </li>
+      <li class="breadcrumb-item">
+        <a href="{{ url_for('donor.my_donations') }}" class="text-decoration-none">My Donations</a>
+      </li>
+      <li class="breadcrumb-item active" aria-current="page">
+        {{ donation.food_name | truncate(30) }}
+      </li>
+    </ol>
+  </nav>
+
+  {# ── Page Header ── #}
+  <div class="d-flex flex-wrap align-items-start justify-content-between gap-3 mb-4">
+    <div>
+      <h2 class="fw-bold mb-1">
+        {{ donation.food_name }}
+        {% if donation.is_vegetarian %}
+          <span class="badge badge-veg ms-1 fs-6 align-middle">Veg</span>
+        {% else %}
+          <span class="badge badge-nonveg ms-1 fs-6 align-middle">Non-Veg</span>
+        {% endif %}
+      </h2>
+      <p class="text-muted mb-0 small">
+        Donation ID: <code>#{{ donation.id }}</code> &nbsp;·&nbsp;
+        Posted on {{ donation.created_at.strftime('%d %b %Y at %I:%M %p') }}
+      </p>
+    </div>
+
+    {# Action Buttons (posted only) #}
+    {% if donation.status == 'posted' %}
+      <div class="d-flex gap-2 flex-shrink-0">
+        <a href="{{ url_for('donor.edit_donation', donation_id=donation.id) }}"
+           class="btn btn-outline-secondary">
+          <i class="bi bi-pencil-fill me-1"></i>Edit
+        </a>
+        <form method="POST"
+              action="{{ url_for('donor.delete_donation', donation_id=donation.id) }}"
+              onsubmit="return confirm('Delete this donation permanently?');">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button type="submit" class="btn btn-outline-danger">
+            <i class="bi bi-trash3-fill me-1"></i>Delete
+          </button>
+        </form>
+      </div>
+    {% endif %}
+  </div>
+
+  {# ── Two-Column Layout ── #}
+  <div class="row g-4">
+
+    {# ═══════════════════ LEFT COLUMN ═══════════════════ #}
+    <div class="col-lg-7">
+
+      {# Food Details Card #}
+      <div class="card donation-card shadow-sm border-0 mb-4">
+        <div class="donation-card-header">
+          <h6 class="fw-semibold mb-0">
+            <i class="bi bi-info-circle-fill me-2"></i>Donation Details
+          </h6>
+        </div>
+        <div class="donation-card-body">
+
+          {# Food Image #}
+          {% if donation.image_url %}
+            <div class="mb-4 text-center">
+              <img src="{{ donation.image_url }}"
+                   alt="{{ donation.food_name }}"
+                   class="img-fluid rounded-3 shadow-sm"
+                   style="max-height:280px;object-fit:cover;width:100%;">
+            </div>
+          {% endif %}
+
+          {# Details Grid #}
+          <div class="row g-3">
+
+            <div class="col-sm-6">
+              <label class="text-muted small fw-semibold text-uppercase tracking-wide d-block mb-1">
+                Category
+              </label>
+              <span class="text-capitalize">
+                <i class="bi bi-tag-fill text-primary me-1"></i>
+                {{ donation.category | replace('_', ' ') }}
+              </span>
+            </div>
+
+            <div class="col-sm-6">
+              <label class="text-muted small fw-semibold text-uppercase tracking-wide d-block mb-1">
+                Status
+              </label>
+              {% if donation.status == 'posted' %}
+                <span class="badge bg-info text-dark rounded-pill px-3 py-1 fs-6">Posted</span>
+              {% elif donation.status == 'accepted' %}
+                <span class="badge bg-warning text-dark rounded-pill px-3 py-1 fs-6">Accepted</span>
+              {% elif donation.status == 'picked_up' %}
+                <span class="badge bg-primary rounded-pill px-3 py-1 fs-6">Picked Up</span>
+              {% elif donation.status == 'delivered' %}
+                <span class="badge bg-secondary rounded-pill px-3 py-1 fs-6">Delivered</span>
+              {% elif donation.status == 'completed' %}
+                <span class="badge bg-success rounded-pill px-3 py-1 fs-6">Completed</span>
+              {% elif donation.status == 'expired' %}
+                <span class="badge bg-danger rounded-pill px-3 py-1 fs-6">Expired</span>
+              {% endif %}
+            </div>
+
+            <div class="col-sm-6">
+              <label class="text-muted small fw-semibold text-uppercase tracking-wide d-block mb-1">
+                Quantity
+              </label>
+              <span>
+                <i class="bi bi-box-fill text-primary me-1"></i>
+                {{ donation.quantity }} {{ donation.unit }}
+              </span>
+            </div>
+
+            <div class="col-sm-6">
+              <label class="text-muted small fw-semibold text-uppercase tracking-wide d-block mb-1">
+                Serves
+              </label>
+              <span>
+                <i class="bi bi-people-fill text-primary me-1"></i>
+                {{ donation.serves_people }} people
+              </span>
+            </div>
+
+            {% if donation.description %}
+              <div class="col-12">
+                <label class="text-muted small fw-semibold text-uppercase tracking-wide d-block mb-1">
+                  Description
+                </label>
+                <p class="mb-0">{{ donation.description }}</p>
+              </div>
+            {% endif %}
+
+            <div class="col-sm-6">
+              <label class="text-muted small fw-semibold text-uppercase tracking-wide d-block mb-1">
+                Pickup Address
+              </label>
+              <span>
+                <i class="bi bi-geo-alt-fill text-danger me-1"></i>
+                {{ donation.pickup_address }}
+              </span>
+            </div>
+
+            {% if donation.pickup_instructions %}
+              <div class="col-sm-6">
+                <label class="text-muted small fw-semibold text-uppercase tracking-wide d-block mb-1">
+                  Pickup Instructions
+                </label>
+                <span>{{ donation.pickup_instructions }}</span>
+              </div>
+            {% endif %}
+
+            <div class="col-sm-6">
+              <label class="text-muted small fw-semibold text-uppercase tracking-wide d-block mb-1">
+                Available From
+              </label>
+              <span>
+                <i class="bi bi-calendar-check text-success me-1"></i>
+                {{ donation.available_from.strftime('%d %b %Y, %I:%M %p') if donation.available_from else '—' }}
+              </span>
+            </div>
+
+            <div class="col-sm-6">
+              <label class="text-muted small fw-semibold text-uppercase tracking-wide d-block mb-1">
+                Expires At
+              </label>
+              <span class="deadline-info">
+                <i class="bi bi-clock-fill text-warning me-1"></i>
+                {{ donation.expiry_datetime.strftime('%d %b %Y, %I:%M %p') if donation.expiry_datetime else '—' }}
+              </span>
+            </div>
+
+            {% if donation.contact_phone %}
+              <div class="col-sm-6">
+                <label class="text-muted small fw-semibold text-uppercase tracking-wide d-block mb-1">
+                  Contact Phone
+                </label>
+                <span>
+                  <i class="bi bi-telephone-fill text-success me-1"></i>
+                  {{ donation.contact_phone }}
+                </span>
+              </div>
+            {% endif %}
+
+          </div>{# /row g-3 #}
+        </div>{# /donation-card-body #}
+      </div>{# /donation-card #}
+
+      {# Acceptor / NGO Info (if accepted or beyond) #}
+      {% if donation.acceptor and donation.status not in ['posted', 'expired'] %}
+        <div class="card shadow-sm border-0 mb-4 border-start border-4 border-warning">
+          <div class="card-body">
+            <h6 class="fw-semibold mb-3">
+              <i class="bi bi-building-fill-check text-warning me-2"></i>Accepted By
+            </h6>
+            <div class="d-flex align-items-center gap-3">
+              <div class="user-avatar-sm bg-warning text-dark fw-bold">
+                {{ donation.acceptor.organization_name[0] | upper if donation.acceptor.organization_name else 'N' }}
+              </div>
+              <div>
+                <p class="fw-semibold mb-0">{{ donation.acceptor.organization_name }}</p>
+                <p class="text-muted small mb-0">
+                  <i class="bi bi-envelope me-1"></i>{{ donation.acceptor.email }}
+                </p>
+                {% if donation.acceptor.phone %}
+                  <p class="text-muted small mb-0">
+                    <i class="bi bi-telephone me-1"></i>{{ donation.acceptor.phone }}
+                  </p>
+                {% endif %}
+              </div>
+            </div>
+          </div>
+        </div>
+      {% endif %}
+
+      {# Map placeholder if coordinates available #}
+      {% if donation.latitude and donation.longitude %}
+        <div class="card shadow-sm border-0 mb-4">
+          <div class="card-body">
+            <h6 class="fw-semibold mb-3">
+              <i class="bi bi-map-fill text-primary me-2"></i>Pickup Location
+            </h6>
+            <div id="detailMap" class="rounded-3 overflow-hidden"
+                 style="height:220px;"
+                 data-lat="{{ donation.latitude }}"
+                 data-lng="{{ donation.longitude }}">
+            </div>
+          </div>
+        </div>
+      {% endif %}
+
+    </div>{# /col-lg-7 #}
+
+    {# ═══════════════════ RIGHT COLUMN ═══════════════════ #}
+    <div class="col-lg-5">
+
+      {# Status Progress Tracker #}
+      {% set steps = [
+          ('posted',    'Posted',     'bi-clipboard2-check-fill'),
+          ('accepted',  'Accepted',   'bi-handshake-fill'),
+          ('picked_up', 'Picked Up',  'bi-truck-flatbed'),
+          ('delivered', 'Delivered',  'bi-house-check-fill'),
+          ('completed', 'Completed',  'bi-patch-check-fill'),
+      ] %}
+
+      {# Build an ordered status rank for comparison #}
+      {% set status_rank = {
+          'posted':    0,
+          'accepted':  1,
+          'picked_up': 2,
+          'delivered': 3,
+          'completed': 4,
+          'expired':   -1,
+      } %}
+      {% set current_rank = status_rank.get(donation.status, 0) %}
+
+      {# Build a dict of status → tracking entry for timestamps #}
+      {% set tracking_by_status = {} %}
+      {% for t in tracking %}
+        {% if t.status not in tracking_by_status %}
+          {% set _ = tracking_by_status.update({t.status: t}) %}
+        {% endif %}
+      {% endfor %}
+
+      <div class="card shadow-sm border-0 mb-4 sticky-lg-top" style="top:80px;">
+        <div class="card-body p-4">
+          <h6 class="fw-semibold mb-4">
+            <i class="bi bi-activity text-primary me-2"></i>Delivery Progress
+          </h6>
+
+          {% if donation.status == 'expired' %}
+            <div class="alert alert-danger d-flex align-items-center gap-2 py-2">
+              <i class="bi bi-x-octagon-fill flex-shrink-0"></i>
+              <span>This donation has expired and was not completed.</span>
+            </div>
+          {% endif %}
+
+          {# Tracking Steps #}
+          <div class="tracking-timeline">
+            {% for step_status, step_label, step_icon in steps %}
+              {% set step_rank = status_rank.get(step_status, 0) %}
+              {% set t_entry  = tracking_by_status.get(step_status) %}
+
+              {% if step_rank < current_rank %}
+                {% set step_cls = 'tracking-step completed' %}
+              {% elif step_rank == current_rank %}
+                {% set step_cls = 'tracking-step active' %}
+              {% else %}
+                {% set step_cls = 'tracking-step' %}
+              {% endif %}
+
+              <div class="{{ step_cls }}">
+                <div class="tracking-step-icon">
+                  <i class="bi {{ step_icon }}"></i>
+                </div>
+                <div class="tracking-step-body">
+                  <p class="fw-semibold mb-0">{{ step_label }}</p>
+                  {% if t_entry %}
+                    <p class="text-muted small mb-0">
+                      <i class="bi bi-clock me-1"></i>
+                      {{ t_entry.timestamp.strftime('%d %b %Y, %I:%M %p') }}
+                    </p>
+                    {% if t_entry.notes %}
+                      <p class="text-muted small mb-0 fst-italic">
+                        "{{ t_entry.notes }}"
+                      </p>
+                    {% endif %}
+                  {% else %}
+                    <p class="text-muted small mb-0">Pending</p>
+                  {% endif %}
+                </div>
+              </div>
+
+              {# Connector line between steps (not after last) #}
+              {% if not loop.last %}
+                <div class="tracking-connector
+                  {% if step_rank < current_rank %}bg-success{% else %}bg-light{% endif %}">
+                </div>
+              {% endif %}
+
+            {% endfor %}
+          </div>{# /tracking-timeline #}
+        </div>
+      </div>
+
+    </div>{# /col-lg-5 #}
+  </div>{# /row #}
+
+  {# ── Full Tracking History ── #}
+  {% if tracking %}
+    <div class="card shadow-sm border-0 mt-2">
+      <div class="card-header bg-white py-3 border-bottom">
+        <h6 class="fw-semibold mb-0">
+          <i class="bi bi-clock-history text-primary me-2"></i>Tracking History
+        </h6>
+      </div>
+      <div class="card-body p-0">
+        <ul class="list-group list-group-flush">
+          {% for t in tracking | sort(attribute='timestamp', reverse=True) %}
+            <li class="list-group-item px-4 py-3">
+              <div class="d-flex align-items-start gap-3">
+                {# Status dot #}
+                <div class="mt-1">
+                  {% if t.status == 'completed' %}
+                    <span class="badge bg-success rounded-circle p-1"><i class="bi bi-check-lg"></i></span>
+                  {% elif t.status == 'expired' %}
+                    <span class="badge bg-danger rounded-circle p-1"><i class="bi bi-x-lg"></i></span>
+                  {% else %}
+                    <span class="badge bg-primary rounded-circle p-1"><i class="bi bi-arrow-right"></i></span>
+                  {% endif %}
+                </div>
+                <div class="flex-grow-1">
+                  <div class="d-flex flex-wrap align-items-center justify-content-between gap-1">
+                    <span class="fw-semibold text-capitalize">
+                      {{ t.status | replace('_', ' ') }}
+                    </span>
+                    <span class="text-muted small">
+                      <i class="bi bi-clock me-1"></i>
+                      {{ t.timestamp.strftime('%d %b %Y, %I:%M %p') }}
+                    </span>
+                  </div>
+                  {% if t.notes %}
+                    <p class="text-muted small mb-0 mt-1">{{ t.notes }}</p>
+                  {% endif %}
+                  {% if t.updated_by %}
+                    <p class="text-muted small mb-0">
+                      <i class="bi bi-person me-1"></i>Updated by {{ t.updated_by }}
+                    </p>
+                  {% endif %}
+                </div>
+              </div>
+            </li>
+          {% endfor %}
+        </ul>
+      </div>
+    </div>
+  {% endif %}
+
+</div>{# /container #}
+{% endblock %}
+
+{% block scripts %}
+{{ super() }}
+{% if donation.latitude and donation.longitude %}
+<script>
+  document.addEventListener('DOMContentLoaded', function () {
+    const mapEl = document.getElementById('detailMap');
+    if (!mapEl) return;
+
+    const lat = parseFloat(mapEl.dataset.lat);
+    const lng = parseFloat(mapEl.dataset.lng);
+
+    if (typeof L !== 'undefined') {
+      const map = L.map('detailMap', { zoomControl: true, scrollWheelZoom: false })
+                   .setView([lat, lng], 15);
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '© OpenStreetMap contributors'
+      }).addTo(map);
+      L.marker([lat, lng])
+       .addTo(map)
+       .bindPopup("{{ donation.pickup_address | e }}")
+       .openPopup();
+    }
+  });
+</script>
+{% endif %}
+{% endblock %}

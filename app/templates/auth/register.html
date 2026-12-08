@@ -1,0 +1,356 @@
+{% extends "base.html" %}
+
+{% block title %}Create Account – FoodShare{% endblock %}
+
+{% block content %}
+<div class="py-5" style="background: linear-gradient(135deg, #f0f9ff 0%, #f0fdf4 100%); min-height: 100vh;">
+  <div class="container">
+
+    {# Page heading #}
+    <div class="text-center mb-5">
+      <a href="{{ url_for('main.index') }}" class="text-decoration-none d-inline-flex align-items-center gap-2 mb-3">
+        <div class="rounded-circle d-flex align-items-center justify-content-center"
+             style="width:44px;height:44px;background:linear-gradient(135deg,#2563eb,#16a34a);">
+          <i class="bi bi-heart-fill text-white" style="font-size:1.1rem;"></i>
+        </div>
+        <span class="fw-bold fs-4" style="color:#2563eb;">Food<span style="color:#16a34a;">Share</span></span>
+      </a>
+      <h2 class="fw-bold mb-1" style="color:#1e293b;">Create your account</h2>
+      <p class="text-muted">Join our community and start making a difference today.</p>
+    </div>
+
+    <div class="row justify-content-center">
+      <div class="col-lg-8 col-xl-7">
+        <div class="card border-0 shadow-lg rounded-4">
+          <div class="card-body p-4 p-md-5">
+
+            {# Flash messages #}
+            {% with messages = get_flashed_messages(with_categories=true) %}
+              {% if messages %}
+                {% for category, message in messages %}
+                  <div class="alert alert-{{ 'danger' if category == 'error' else category }} alert-dismissible fade show rounded-3 py-2 mb-4" role="alert">
+                    <i class="bi bi-{{ 'exclamation-circle' if category in ['error','danger'] else 'check-circle' }}-fill me-2"></i>
+                    {{ message }}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                  </div>
+                {% endfor %}
+              {% endif %}
+            {% endwith %}
+
+            <form method="post" action="{{ url_for('auth.register') }}" novalidate id="registerForm">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() if csrf_token is defined else '' }}">
+
+              {# ── Step 1: Role Selection ── #}
+              <div class="mb-4">
+                <label class="form-label fw-semibold text-dark mb-3">
+                  <i class="bi bi-person-badge me-1" style="color:#2563eb;"></i>
+                  I want to join as a…
+                </label>
+                <div class="row g-3" id="roleCards">
+
+                  {# Donor card #}
+                  <div class="col-4">
+                    <input type="radio" class="btn-check" name="role" id="role_donor" value="donor"
+                           {% if form_data and form_data.role == 'donor' %}checked{% elif not form_data %}checked{% endif %}>
+                    <label class="btn btn-outline-secondary w-100 p-3 rounded-3 role-card text-center h-100" for="role_donor">
+                      <div class="rounded-circle d-flex align-items-center justify-content-center mx-auto mb-2"
+                           style="width:48px;height:48px;background:#eff6ff;">
+                        <i class="bi bi-gift-fill" style="color:#2563eb;font-size:1.3rem;"></i>
+                      </div>
+                      <div class="fw-semibold text-dark mb-1" style="font-size:.9rem;">Donor</div>
+                      <div class="text-muted" style="font-size:.75rem;">Share surplus food</div>
+                    </label>
+                  </div>
+
+                  {# NGO card #}
+                  <div class="col-4">
+                    <input type="radio" class="btn-check" name="role" id="role_ngo" value="ngo"
+                           {% if form_data and form_data.role == 'ngo' %}checked{% endif %}>
+                    <label class="btn btn-outline-secondary w-100 p-3 rounded-3 role-card text-center h-100" for="role_ngo">
+                      <div class="rounded-circle d-flex align-items-center justify-content-center mx-auto mb-2"
+                           style="width:48px;height:48px;background:#f0fdf4;">
+                        <i class="bi bi-building-fill-heart" style="color:#16a34a;font-size:1.3rem;"></i>
+                      </div>
+                      <div class="fw-semibold text-dark mb-1" style="font-size:.9rem;">NGO</div>
+                      <div class="text-muted" style="font-size:.75rem;">Receive &amp; distribute</div>
+                    </label>
+                  </div>
+
+                  {# Volunteer card #}
+                  <div class="col-4">
+                    <input type="radio" class="btn-check" name="role" id="role_volunteer" value="volunteer"
+                           {% if form_data and form_data.role == 'volunteer' %}checked{% endif %}>
+                    <label class="btn btn-outline-secondary w-100 p-3 rounded-3 role-card text-center h-100" for="role_volunteer">
+                      <div class="rounded-circle d-flex align-items-center justify-content-center mx-auto mb-2"
+                           style="width:48px;height:48px;background:#fffbeb;">
+                        <i class="bi bi-bicycle" style="color:#f59e0b;font-size:1.3rem;"></i>
+                      </div>
+                      <div class="fw-semibold text-dark mb-1" style="font-size:.9rem;">Volunteer</div>
+                      <div class="text-muted" style="font-size:.75rem;">Pick up &amp; deliver</div>
+                    </label>
+                  </div>
+
+                </div>
+              </div>
+
+              <hr class="my-4">
+
+              {# ── Personal Information ── #}
+              <h6 class="fw-bold mb-3" style="color:#374151;">
+                <i class="bi bi-person-lines-fill me-2" style="color:#2563eb;"></i>Personal Information
+              </h6>
+
+              <div class="row g-3 mb-3">
+                <div class="col-md-6">
+                  <div class="form-floating">
+                    <input type="text"
+                           class="form-control rounded-3"
+                           id="full_name"
+                           name="full_name"
+                           placeholder="Full Name"
+                           value="{{ form_data.full_name if form_data else '' }}"
+                           required>
+                    <label for="full_name"><i class="bi bi-person me-1"></i> Full Name</label>
+                  </div>
+                </div>
+                <div class="col-md-6">
+                  <div class="form-floating">
+                    <input type="email"
+                           class="form-control rounded-3"
+                           id="email"
+                           name="email"
+                           placeholder="Email"
+                           value="{{ form_data.email if form_data else '' }}"
+                           required
+                           autocomplete="email">
+                    <label for="email"><i class="bi bi-envelope me-1"></i> Email Address</label>
+                  </div>
+                </div>
+              </div>
+
+              <div class="row g-3 mb-3">
+                <div class="col-md-6">
+                  <div class="form-floating">
+                    <input type="tel"
+                           class="form-control rounded-3"
+                           id="phone"
+                           name="phone"
+                           placeholder="Phone"
+                           value="{{ form_data.phone if form_data else '' }}"
+                           pattern="[0-9+\-\s]{7,15}">
+                    <label for="phone"><i class="bi bi-telephone me-1"></i> Phone Number</label>
+                  </div>
+                </div>
+                <div class="col-md-6">
+                  <div class="form-floating">
+                    <input type="text"
+                           class="form-control rounded-3"
+                           id="city"
+                           name="city"
+                           placeholder="City"
+                           value="{{ form_data.city if form_data else '' }}">
+                    <label for="city"><i class="bi bi-geo-alt me-1"></i> City</label>
+                  </div>
+                </div>
+              </div>
+
+              <div class="mb-3">
+                <div class="form-floating">
+                  <textarea class="form-control rounded-3"
+                             id="address"
+                             name="address"
+                             placeholder="Address"
+                             style="height: 80px;">{{ form_data.address if form_data else '' }}</textarea>
+                  <label for="address"><i class="bi bi-house me-1"></i> Address</label>
+                </div>
+              </div>
+
+              {# Organisation Name – shown only for NGO #}
+              <div class="mb-3" id="orgNameWrapper" style="display:none;">
+                <div class="form-floating">
+                  <input type="text"
+                         class="form-control rounded-3"
+                         id="organisation_name"
+                         name="organisation_name"
+                         placeholder="Organisation Name"
+                         value="{{ form_data.organisation_name if form_data else '' }}">
+                  <label for="organisation_name">
+                    <i class="bi bi-building me-1"></i> Organisation Name
+                  </label>
+                </div>
+                <div class="form-text ms-1">Official registered name of your NGO / charity.</div>
+              </div>
+
+              <hr class="my-4">
+
+              {# ── Password ── #}
+              <h6 class="fw-bold mb-3" style="color:#374151;">
+                <i class="bi bi-shield-lock-fill me-2" style="color:#2563eb;"></i>Secure Password
+              </h6>
+
+              <div class="row g-3 mb-2">
+                <div class="col-md-6">
+                  <div class="form-floating position-relative">
+                    <input type="password"
+                           class="form-control rounded-3"
+                           id="password"
+                           name="password"
+                           placeholder="Password"
+                           required
+                           autocomplete="new-password"
+                           oninput="checkStrength(this.value)"
+                           style="padding-right:3rem;">
+                    <label for="password"><i class="bi bi-lock me-1"></i> Password</label>
+                    <button type="button"
+                            class="btn btn-sm position-absolute top-50 end-0 translate-middle-y me-2 text-muted border-0 bg-transparent"
+                            onclick="togglePwd('password','toggleIconPwd')" tabindex="-1">
+                      <i class="bi bi-eye" id="toggleIconPwd"></i>
+                    </button>
+                  </div>
+                </div>
+                <div class="col-md-6">
+                  <div class="form-floating position-relative">
+                    <input type="password"
+                           class="form-control rounded-3"
+                           id="confirm_password"
+                           name="confirm_password"
+                           placeholder="Confirm Password"
+                           required
+                           autocomplete="new-password"
+                           style="padding-right:3rem;">
+                    <label for="confirm_password"><i class="bi bi-lock-fill me-1"></i> Confirm Password</label>
+                    <button type="button"
+                            class="btn btn-sm position-absolute top-50 end-0 translate-middle-y me-2 text-muted border-0 bg-transparent"
+                            onclick="togglePwd('confirm_password','toggleIconConfirm')" tabindex="-1">
+                      <i class="bi bi-eye" id="toggleIconConfirm"></i>
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              {# Password strength bar #}
+              <div class="mb-3 px-1">
+                <div class="d-flex justify-content-between align-items-center mb-1">
+                  <small class="text-muted">Password strength</small>
+                  <small id="strengthLabel" class="fw-semibold text-muted">—</small>
+                </div>
+                <div class="progress rounded-pill" style="height:5px;">
+                  <div class="progress-bar rounded-pill" id="strengthBar"
+                       role="progressbar" style="width:0%; transition: width .3s, background-color .3s;"></div>
+                </div>
+                <div class="form-text mt-1">Use 8+ characters, uppercase, lowercase, numbers &amp; symbols.</div>
+              </div>
+
+              {# Terms #}
+              <div class="form-check mb-4">
+                <input class="form-check-input" type="checkbox" id="agree_terms" name="agree_terms" required>
+                <label class="form-check-label text-muted small" for="agree_terms">
+                  I agree to share accurate pickup information and follow food safety guidelines.
+                </label>
+              </div>
+
+              {# Submit #}
+              <button type="submit"
+                      class="btn w-100 fw-semibold py-3 rounded-3 text-white mb-3"
+                      style="background:linear-gradient(135deg,#16a34a,#15803d); border:none; letter-spacing:.3px;">
+                <i class="bi bi-person-check-fill me-2"></i> Create Account
+              </button>
+
+              <p class="text-center text-muted small mb-0">
+                Already have an account?
+                <a href="{{ url_for('auth.login') }}" class="fw-semibold text-decoration-none" style="color:#2563eb;">
+                  Sign in
+                </a>
+              </p>
+
+            </form>
+          </div><!-- /card-body -->
+        </div><!-- /card -->
+      </div><!-- /col -->
+    </div><!-- /row -->
+  </div><!-- /container -->
+</div>
+
+<style>
+  .role-card {
+    border: 2px solid #e2e8f0 !important;
+    transition: border-color .2s, box-shadow .2s, transform .15s;
+    cursor: pointer;
+  }
+  .btn-check:checked + .role-card {
+    border-color: #2563eb !important;
+    box-shadow: 0 0 0 3px rgba(37,99,235,.15) !important;
+    background: #eff6ff !important;
+    transform: translateY(-2px);
+  }
+  #role_ngo:checked + .role-card {
+    border-color: #16a34a !important;
+    box-shadow: 0 0 0 3px rgba(22,163,74,.15) !important;
+    background: #f0fdf4 !important;
+  }
+  #role_volunteer:checked + .role-card {
+    border-color: #f59e0b !important;
+    box-shadow: 0 0 0 3px rgba(245,158,11,.15) !important;
+    background: #fffbeb !important;
+  }
+  .role-card:hover { transform: translateY(-2px); }
+</style>
+
+<script>
+  /* ── Role toggle: show/hide organisation field ── */
+  document.querySelectorAll('input[name="role"]').forEach(function(radio) {
+    radio.addEventListener('change', function() {
+      const wrap = document.getElementById('orgNameWrapper');
+      wrap.style.display = this.value === 'ngo' ? 'block' : 'none';
+      document.getElementById('organisation_name').required = this.value === 'ngo';
+    });
+  });
+
+  // On load — restore if NGO was selected (form error re-render)
+  (function() {
+    const checked = document.querySelector('input[name="role"]:checked');
+    if (checked && checked.value === 'ngo') {
+      document.getElementById('orgNameWrapper').style.display = 'block';
+      document.getElementById('organisation_name').required = true;
+    }
+  })();
+
+  /* ── Password toggle ── */
+  function togglePwd(inputId, iconId) {
+    const inp = document.getElementById(inputId);
+    const ico = document.getElementById(iconId);
+    if (inp.type === 'password') {
+      inp.type = 'text';
+      ico.className = 'bi bi-eye-slash';
+    } else {
+      inp.type = 'password';
+      ico.className = 'bi bi-eye';
+    }
+  }
+
+  /* ── Password strength ── */
+  function checkStrength(val) {
+    const bar   = document.getElementById('strengthBar');
+    const label = document.getElementById('strengthLabel');
+    let score = 0;
+    if (val.length >= 8)              score++;
+    if (/[A-Z]/.test(val))           score++;
+    if (/[a-z]/.test(val))           score++;
+    if (/[0-9]/.test(val))           score++;
+    if (/[^A-Za-z0-9]/.test(val))    score++;
+
+    const levels = [
+      { pct: '0%',   color: '#e2e8f0', text: '—' },
+      { pct: '25%',  color: '#ef4444', text: 'Weak' },
+      { pct: '50%',  color: '#f59e0b', text: 'Fair' },
+      { pct: '75%',  color: '#3b82f6', text: 'Good' },
+      { pct: '100%', color: '#16a34a', text: 'Strong' },
+    ];
+    const lvl = levels[Math.min(score, 4)];
+    bar.style.width = lvl.pct;
+    bar.style.backgroundColor = lvl.color;
+    label.textContent = lvl.text;
+    label.style.color = lvl.color;
+  }
+</script>
+{% endblock %}

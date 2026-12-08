@@ -1,0 +1,709 @@
+{% extends "base.html" %}
+
+{% block title %}Admin Dashboard – FoodShare{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-4 py-4">
+
+  {# ── Page Header ───────────────────────────────────────────────── #}
+  <div class="d-flex align-items-center justify-content-between mb-4">
+    <div>
+      <span class="section-badge">
+        <i class="bi bi-shield-lock-fill me-1"></i>Admin Panel
+      </span>
+      <h1 class="section-title mb-0">Analytics Dashboard</h1>
+      <p class="section-subtitle mb-0">Platform overview &amp; real-time statistics</p>
+    </div>
+    <div class="text-muted small">
+      <i class="bi bi-clock me-1"></i>
+      Last updated: {{ moment().strftime('%d %b %Y, %H:%M') if moment is defined else 'now' }}
+    </div>
+  </div>
+
+  {# ── Flash Messages ────────────────────────────────────────────── #}
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      {% for category, message in messages %}
+        <div class="alert alert-{{ 'danger' if category == 'error' else category }} alert-dismissible fade show" role="alert">
+          <i class="bi bi-{{ 'exclamation-triangle' if category in ['error','danger'] else 'check-circle' }}-fill me-2"></i>
+          {{ message }}
+          <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+      {% endfor %}
+    {% endif %}
+  {% endwith %}
+
+  {# ══════════════════════════════════════════════════════════════════
+     ROW 1 – USER STAT CARDS
+  ══════════════════════════════════════════════════════════════════ #}
+  <div class="row g-3 mb-3">
+    <div class="col-12">
+      <p class="text-muted text-uppercase fw-semibold small mb-2 ms-1">
+        <i class="bi bi-people-fill me-1"></i>Users
+      </p>
+    </div>
+
+    {# Total Users #}
+    <div class="col-6 col-md-3">
+      <div class="stat-card dashboard-card h-100 border-0 shadow-sm">
+        <div class="card-body d-flex align-items-center gap-3">
+          <div class="flex-shrink-0 rounded-3 p-3" style="background:rgba(37,99,235,.12);">
+            <i class="bi bi-people-fill fs-4" style="color:#2563eb;"></i>
+          </div>
+          <div>
+            <div class="fs-2 fw-bold lh-1">{{ total_users }}</div>
+            <div class="text-muted small mt-1">Total Users</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    {# Donors #}
+    <div class="col-6 col-md-3">
+      <div class="stat-card dashboard-card h-100 border-0 shadow-sm">
+        <div class="card-body d-flex align-items-center gap-3">
+          <div class="flex-shrink-0 rounded-3 p-3" style="background:rgba(37,99,235,.12);">
+            <i class="bi bi-gift-fill fs-4" style="color:#2563eb;"></i>
+          </div>
+          <div>
+            <div class="fs-2 fw-bold lh-1">{{ total_donors }}</div>
+            <div class="text-muted small mt-1">Donors</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    {# NGOs #}
+    <div class="col-6 col-md-3">
+      <div class="stat-card dashboard-card h-100 border-0 shadow-sm">
+        <div class="card-body d-flex align-items-center gap-3">
+          <div class="flex-shrink-0 rounded-3 p-3" style="background:rgba(245,158,11,.12);">
+            <i class="bi bi-building-fill fs-4" style="color:#f59e0b;"></i>
+          </div>
+          <div>
+            <div class="fs-2 fw-bold lh-1">{{ total_ngos }}</div>
+            <div class="text-muted small mt-1">NGOs</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    {# Volunteers #}
+    <div class="col-6 col-md-3">
+      <div class="stat-card dashboard-card h-100 border-0 shadow-sm">
+        <div class="card-body d-flex align-items-center gap-3">
+          <div class="flex-shrink-0 rounded-3 p-3" style="background:rgba(22,163,74,.12);">
+            <i class="bi bi-person-check-fill fs-4" style="color:#16a34a;"></i>
+          </div>
+          <div>
+            <div class="fs-2 fw-bold lh-1">{{ total_volunteers }}</div>
+            <div class="text-muted small mt-1">Volunteers</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  {# ══════════════════════════════════════════════════════════════════
+     ROW 2 – DONATION STAT CARDS
+  ══════════════════════════════════════════════════════════════════ #}
+  <div class="row g-3 mb-4">
+    <div class="col-12">
+      <p class="text-muted text-uppercase fw-semibold small mb-2 ms-1">
+        <i class="bi bi-box-seam-fill me-1"></i>Donations
+      </p>
+    </div>
+
+    {# Total Donations #}
+    <div class="col-6 col-md-3">
+      <div class="stat-card dashboard-card h-100 border-0 shadow-sm">
+        <div class="card-body d-flex align-items-center gap-3">
+          <div class="flex-shrink-0 rounded-3 p-3" style="background:rgba(37,99,235,.12);">
+            <i class="bi bi-box-seam-fill fs-4" style="color:#2563eb;"></i>
+          </div>
+          <div>
+            <div class="fs-2 fw-bold lh-1">{{ total_donations }}</div>
+            <div class="text-muted small mt-1">Total Donations</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    {# Active #}
+    <div class="col-6 col-md-3">
+      <div class="stat-card dashboard-card h-100 border-0 shadow-sm">
+        <div class="card-body d-flex align-items-center gap-3">
+          <div class="flex-shrink-0 rounded-3 p-3" style="background:rgba(22,163,74,.12);">
+            <i class="bi bi-lightning-charge-fill fs-4" style="color:#16a34a;"></i>
+          </div>
+          <div>
+            <div class="fs-2 fw-bold lh-1">{{ active_donations }}</div>
+            <div class="text-muted small mt-1">Active</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    {# Completed #}
+    <div class="col-6 col-md-3">
+      <div class="stat-card dashboard-card h-100 border-0 shadow-sm">
+        <div class="card-body d-flex align-items-center gap-3">
+          <div class="flex-shrink-0 rounded-3 p-3" style="background:rgba(22,163,74,.08);">
+            <i class="bi bi-check-circle-fill fs-4" style="color:#16a34a;"></i>
+          </div>
+          <div>
+            <div class="fs-2 fw-bold lh-1">{{ completed_donations }}</div>
+            <div class="text-muted small mt-1">Completed</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    {# Expired #}
+    <div class="col-6 col-md-3">
+      <div class="stat-card dashboard-card h-100 border-0 shadow-sm">
+        <div class="card-body d-flex align-items-center gap-3">
+          <div class="flex-shrink-0 rounded-3 p-3" style="background:rgba(239,68,68,.12);">
+            <i class="bi bi-clock-history fs-4" style="color:#ef4444;"></i>
+          </div>
+          <div>
+            <div class="fs-2 fw-bold lh-1">{{ expired_donations }}</div>
+            <div class="text-muted small mt-1">Expired</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  {# ══════════════════════════════════════════════════════════════════
+     CHART GRID  (2 × 2)
+  ══════════════════════════════════════════════════════════════════ #}
+  <div class="row g-4 mb-4">
+
+    {# Chart 1 – Monthly Donations #}
+    <div class="col-12 col-lg-6">
+      <div class="dashboard-card border-0 shadow-sm h-100">
+        <div class="card-header bg-transparent border-0 pb-0 pt-3 px-4">
+          <h6 class="fw-bold mb-0">
+            <i class="bi bi-graph-up-arrow me-2 text-primary"></i>Monthly Donations
+          </h6>
+          <p class="text-muted small mb-0">Last 6 months activity</p>
+        </div>
+        <div class="card-body px-4 pb-4">
+          <canvas id="monthlyChart" height="220"></canvas>
+        </div>
+      </div>
+    </div>
+
+    {# Chart 2 – Status Distribution #}
+    <div class="col-12 col-lg-6">
+      <div class="dashboard-card border-0 shadow-sm h-100">
+        <div class="card-header bg-transparent border-0 pb-0 pt-3 px-4">
+          <h6 class="fw-bold mb-0">
+            <i class="bi bi-pie-chart-fill me-2 text-warning"></i>Donation Status
+          </h6>
+          <p class="text-muted small mb-0">Distribution by current status</p>
+        </div>
+        <div class="card-body px-4 pb-4 d-flex align-items-center justify-content-center">
+          <div style="max-width:280px;width:100%;">
+            <canvas id="statusChart"></canvas>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    {# Chart 3 – Category Distribution #}
+    <div class="col-12 col-lg-6">
+      <div class="dashboard-card border-0 shadow-sm h-100">
+        <div class="card-header bg-transparent border-0 pb-0 pt-3 px-4">
+          <h6 class="fw-bold mb-0">
+            <i class="bi bi-bar-chart-fill me-2 text-success"></i>Food Categories
+          </h6>
+          <p class="text-muted small mb-0">Donations by food category</p>
+        </div>
+        <div class="card-body px-4 pb-4">
+          <canvas id="categoryChart" height="220"></canvas>
+        </div>
+      </div>
+    </div>
+
+    {# Chart 4 – User Role Distribution #}
+    <div class="col-12 col-lg-6">
+      <div class="dashboard-card border-0 shadow-sm h-100">
+        <div class="card-header bg-transparent border-0 pb-0 pt-3 px-4">
+          <h6 class="fw-bold mb-0">
+            <i class="bi bi-people-fill me-2 text-primary"></i>User Role Distribution
+          </h6>
+          <p class="text-muted small mb-0">Platform users by role</p>
+        </div>
+        <div class="card-body px-4 pb-4 d-flex align-items-center justify-content-center">
+          <div style="max-width:280px;width:100%;">
+            <canvas id="roleChart"></canvas>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>{# /chart grid #}
+
+  {# ══════════════════════════════════════════════════════════════════
+     RECENT ACTIVITY  (donations + users, side-by-side)
+  ══════════════════════════════════════════════════════════════════ #}
+  <div class="row g-4 mb-4">
+
+    {# Recent Donations Table #}
+    <div class="col-12 col-xl-7">
+      <div class="dashboard-card border-0 shadow-sm h-100">
+        <div class="card-header bg-transparent border-0 d-flex align-items-center justify-content-between pt-3 px-4">
+          <h6 class="fw-bold mb-0">
+            <i class="bi bi-box-seam me-2 text-primary"></i>Recent Donations
+          </h6>
+          <a href="{{ url_for('admin.manage_donations') }}" class="btn btn-sm btn-outline-primary rounded-pill px-3">
+            View All <i class="bi bi-arrow-right ms-1"></i>
+          </a>
+        </div>
+        <div class="card-body p-0">
+          <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+              <thead class="table-light">
+                <tr>
+                  <th class="px-4 py-3 text-muted small fw-semibold">Food Item</th>
+                  <th class="py-3 text-muted small fw-semibold">Donor</th>
+                  <th class="py-3 text-muted small fw-semibold">Assigned NGO / Vol</th>
+                  <th class="py-3 text-muted small fw-semibold">Status</th>
+                  <th class="py-3 text-muted small fw-semibold text-end pe-3">Manage</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for donation in recent_donations %}
+                <tr>
+                  <td class="px-4 py-3">
+                    <div class="fw-semibold small">{{ donation.food_name | truncate(28, true, '…') }}</div>
+                    <div class="text-muted" style="font-size:.75rem;">{{ donation.city }} · {{ donation.created_at.strftime('%d %b') if donation.created_at else '' }}</div>
+                  </td>
+                  <td class="py-3">
+                    <div class="d-flex align-items-center gap-2">
+                      <span class="user-avatar-sm rounded-circle d-flex align-items-center justify-content-center"
+                            style="width:28px;height:28px;font-size:.7rem;background:#e0e7ff;color:#2563eb;font-weight:700;flex-shrink:0;">
+                        {{ donation.donor.name[0].upper() if donation.donor else '?' }}
+                      </span>
+                      <span class="small">{{ donation.donor.name | truncate(16, true, '…') if donation.donor else '—' }}</span>
+                    </div>
+                  </td>
+                  <td class="py-3">
+                    {% if donation.acceptor %}
+                      <div class="small fw-semibold">{{ (donation.acceptor.organisation_name or donation.acceptor.name) | truncate(18, true, '…') }}</div>
+                      <span class="badge {{ 'bg-warning text-dark' if donation.acceptor.role == 'ngo' else 'bg-success' }}" style="font-size:.65rem;">
+                        {{ donation.acceptor.role | upper }}
+                      </span>
+                    {% else %}
+                      <span class="text-muted small">Unassigned</span>
+                    {% endif %}
+                  </td>
+                  <td class="py-3">
+                    {% if donation.status in ('available', 'posted') %}
+                      <span class="badge rounded-pill bg-info bg-opacity-15 text-info fw-semibold">Posted</span>
+                    {% elif donation.status == 'accepted' %}
+                      <span class="badge rounded-pill bg-warning bg-opacity-20 text-warning fw-semibold">Accepted</span>
+                    {% elif donation.status == 'picked_up' %}
+                      <span class="badge rounded-pill bg-primary bg-opacity-15 text-primary fw-semibold">Picked Up</span>
+                    {% elif donation.status == 'delivered' %}
+                      <span class="badge rounded-pill bg-success bg-opacity-15 text-success fw-semibold">Delivered</span>
+                    {% elif donation.status == 'completed' %}
+                      <span class="badge rounded-pill bg-success text-white fw-semibold">Completed</span>
+                    {% elif donation.status == 'expired' %}
+                      <span class="badge rounded-pill bg-danger bg-opacity-15 text-danger fw-semibold">Expired</span>
+                    {% else %}
+                      <span class="badge rounded-pill bg-light text-muted fw-semibold">{{ donation.status | title }}</span>
+                    {% endif %}
+                  </td>
+                  <td class="py-3 text-end pe-3">
+                    <a href="{{ url_for('admin.donation_detail', donation_id=donation.id) }}" class="btn btn-sm btn-outline-primary rounded-3">
+                      View
+                    </a>
+                  </td>
+                </tr>
+                {% else %}
+                <tr>
+                  <td colspan="5" class="text-center text-muted py-4">
+                    <i class="bi bi-inbox fs-4 d-block mb-1"></i>No recent donations
+                  </td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    {# Recent Users Table #}
+    <div class="col-12 col-xl-5">
+      <div class="dashboard-card border-0 shadow-sm h-100">
+        <div class="card-header bg-transparent border-0 d-flex align-items-center justify-content-between pt-3 px-4">
+          <h6 class="fw-bold mb-0">
+            <i class="bi bi-person-plus me-2 text-success"></i>Recent Users
+          </h6>
+          <a href="{{ url_for('admin.manage_users') }}" class="btn btn-sm btn-outline-success rounded-pill px-3">
+            View All <i class="bi bi-arrow-right ms-1"></i>
+          </a>
+        </div>
+        <div class="card-body p-0">
+          <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+              <thead class="table-light">
+                <tr>
+                  <th class="px-4 py-3 text-muted small fw-semibold">User</th>
+                  <th class="py-3 text-muted small fw-semibold">Role</th>
+                  <th class="py-3 text-muted small fw-semibold">Joined</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for user in recent_users %}
+                <tr>
+                  <td class="px-4 py-3">
+                    <div class="d-flex align-items-center gap-2">
+                      <span class="user-avatar-sm rounded-circle d-flex align-items-center justify-content-center"
+                            style="width:34px;height:34px;font-size:.8rem;background:#e0e7ff;color:#2563eb;font-weight:700;flex-shrink:0;">
+                        {{ user.name[0].upper() }}
+                      </span>
+                      <div>
+                        <div class="fw-semibold small">{{ user.name | truncate(20, true, '…') }}</div>
+                        <div class="text-muted" style="font-size:.72rem;">{{ user.email | truncate(22, true, '…') }}</div>
+                      </div>
+                    </div>
+                  </td>
+                  <td class="py-3">
+                    {% if user.role == 'donor' %}
+                      <span class="badge bg-primary bg-opacity-15 text-primary rounded-pill fw-semibold">Donor</span>
+                    {% elif user.role == 'ngo' %}
+                      <span class="badge bg-warning bg-opacity-20 text-warning rounded-pill fw-semibold">NGO</span>
+                    {% elif user.role == 'volunteer' %}
+                      <span class="badge bg-success bg-opacity-15 text-success rounded-pill fw-semibold">Volunteer</span>
+                    {% elif user.role == 'admin' %}
+                      <span class="badge bg-danger bg-opacity-15 text-danger rounded-pill fw-semibold">Admin</span>
+                    {% else %}
+                      <span class="badge bg-secondary bg-opacity-15 text-secondary rounded-pill fw-semibold">{{ user.role | title }}</span>
+                    {% endif %}
+                  </td>
+                  <td class="py-3 text-muted small">
+                    {{ user.created_at.strftime('%d %b %Y') if user.created_at else '—' }}
+                  </td>
+                </tr>
+                {% else %}
+                <tr>
+                  <td colspan="3" class="text-center text-muted py-4">
+                    <i class="bi bi-people fs-4 d-block mb-1"></i>No recent users
+                  </td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>{# /recent activity #}
+
+  {# ══════════════════════════════════════════════════════════════════
+     BROADCAST NOTIFICATION FORM
+  ══════════════════════════════════════════════════════════════════ #}
+  <div class="row mb-4">
+    <div class="col-12 col-lg-6">
+      <div class="dashboard-card border-0 shadow-sm">
+        <div class="card-header bg-transparent border-0 pt-3 px-4">
+          <h6 class="fw-bold mb-0">
+            <i class="bi bi-megaphone-fill me-2 text-warning"></i>Broadcast Notification
+          </h6>
+          <p class="text-muted small mb-0">Send a platform-wide announcement to users</p>
+        </div>
+        <div class="card-body px-4 pb-4">
+          <form method="post" action="{{ url_for('admin.broadcast_notification') }}" id="broadcastForm">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+            <div class="mb-3">
+              <label for="notif_title" class="form-label fw-semibold small">Notification Title
+                <span class="text-danger">*</span>
+              </label>
+              <input type="text" class="form-control rounded-3" id="notif_title" name="title"
+                     placeholder="e.g. Platform Maintenance Notice" required maxlength="120">
+            </div>
+
+            <div class="mb-3">
+              <label for="notif_message" class="form-label fw-semibold small">Message
+                <span class="text-danger">*</span>
+              </label>
+              <textarea class="form-control rounded-3" id="notif_message" name="message"
+                        rows="4" placeholder="Write your announcement here…" required maxlength="1000"></textarea>
+              <div class="form-text">Max 1000 characters.</div>
+            </div>
+
+            <div class="mb-4">
+              <label for="target_role" class="form-label fw-semibold small">Target Audience
+                <span class="text-danger">*</span>
+              </label>
+              <select class="form-select rounded-3" id="target_role" name="target_role" required>
+                <option value="all">All Users</option>
+                <option value="donor">Donors Only</option>
+                <option value="ngo">NGOs Only</option>
+                <option value="volunteer">Volunteers Only</option>
+              </select>
+            </div>
+
+            <button type="submit" class="btn btn-primary rounded-pill px-4 fw-semibold">
+              <i class="bi bi-send-fill me-2"></i>Send Notification
+            </button>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    {# Quick Links / Admin Actions card #}
+    <div class="col-12 col-lg-6 mt-4 mt-lg-0">
+      <div class="dashboard-card border-0 shadow-sm h-100">
+        <div class="card-header bg-transparent border-0 pt-3 px-4">
+          <h6 class="fw-bold mb-0">
+            <i class="bi bi-lightning-fill me-2 text-primary"></i>Quick Actions
+          </h6>
+          <p class="text-muted small mb-0">Common admin tasks at a glance</p>
+        </div>
+        <div class="card-body px-4 pb-4">
+          <div class="d-grid gap-2">
+            <a href="{{ url_for('admin.manage_users') }}" class="btn btn-outline-primary rounded-3 text-start d-flex align-items-center gap-2">
+              <i class="bi bi-people-fill"></i> Manage Users
+              <i class="bi bi-arrow-right ms-auto"></i>
+            </a>
+            <a href="{{ url_for('admin.manage_donations') }}" class="btn btn-outline-success rounded-3 text-start d-flex align-items-center gap-2">
+              <i class="bi bi-box-seam-fill"></i> Manage Donations
+              <i class="bi bi-arrow-right ms-auto"></i>
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>{# /container-fluid #}
+{% endblock %}
+
+
+{% block scripts %}
+{# ── Chart.js CDN ─────────────────────────────────────────────────── #}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<script>
+/* ================================================================
+   Inject Jinja2 data into JavaScript
+================================================================ */
+
+// Monthly donations – list of [year, month, count]
+const rawMonthly = {{ monthly_data | tojson }};
+
+// Build labels like "Jan 25", "Feb 25" …
+const monthNames = ['Jan','Feb','Mar','Apr','May','Jun',
+                    'Jul','Aug','Sep','Oct','Nov','Dec'];
+const monthlyLabels = rawMonthly.map(d => `${monthNames[d[1]-1]} ${String(d[0]).slice(-2)}`);
+const monthlyCounts = rawMonthly.map(d => d[2]);
+
+// Status distribution – list of [status, count]
+const rawStatus  = {{ status_data | tojson }};
+const statusLabels = rawStatus.map(d => d[0].charAt(0).toUpperCase() + d[0].slice(1));
+const statusCounts = rawStatus.map(d => d[1]);
+
+// Category distribution – list of [category, count]
+const rawCategory  = {{ category_data | tojson }};
+const categoryLabels = rawCategory.map(d => d[0]);
+const categoryCounts = rawCategory.map(d => d[1]);
+
+// User role distribution derived from template variables
+const roleLabels = ['Donors', 'NGOs', 'Volunteers'];
+const roleCounts = [{{ total_donors }}, {{ total_ngos }}, {{ total_volunteers }}];
+
+/* ================================================================
+   Shared chart defaults
+================================================================ */
+Chart.defaults.font.family = "'Inter', 'Segoe UI', system-ui, sans-serif";
+Chart.defaults.font.size   = 12;
+Chart.defaults.color       = '#6b7280';
+
+/* ── Palette helpers ─────────────────────────────────────────── */
+const PRIMARY   = '#2563eb';
+const SUCCESS   = '#16a34a';
+const WARNING   = '#f59e0b';
+const DANGER    = '#ef4444';
+const SECONDARY = '#6b7280';
+const INFO      = '#0891b2';
+
+const DOUGHNUT_COLORS = [PRIMARY, SUCCESS, WARNING, DANGER, INFO, SECONDARY,
+                          '#7c3aed','#db2777','#0d9488','#b45309'];
+
+/* ================================================================
+   Chart 1 – Monthly Donations  (bar + line overlay)
+================================================================ */
+new Chart(document.getElementById('monthlyChart'), {
+  type: 'bar',
+  data: {
+    labels: monthlyLabels,
+    datasets: [
+      {
+        label: 'Donations',
+        data: monthlyCounts,
+        backgroundColor: `${PRIMARY}22`,
+        borderColor: PRIMARY,
+        borderWidth: 2,
+        borderRadius: 6,
+        borderSkipped: false,
+        order: 2
+      },
+      {
+        type: 'line',
+        label: 'Trend',
+        data: monthlyCounts,
+        borderColor: SUCCESS,
+        backgroundColor: `${SUCCESS}18`,
+        borderWidth: 2.5,
+        pointBackgroundColor: SUCCESS,
+        pointRadius: 4,
+        pointHoverRadius: 6,
+        fill: true,
+        tension: 0.4,
+        order: 1
+      }
+    ]
+  },
+  options: {
+    responsive: true,
+    interaction: { mode: 'index', intersect: false },
+    plugins: {
+      legend: { position: 'top', labels: { usePointStyle: true, padding: 16 } },
+      tooltip: {
+        backgroundColor: '#fff',
+        borderColor: '#e5e7eb',
+        borderWidth: 1,
+        titleColor: '#111827',
+        bodyColor: '#374151',
+        padding: 10
+      }
+    },
+    scales: {
+      x: { grid: { display: false }, ticks: { maxRotation: 0 } },
+      y: {
+        beginAtZero: true,
+        grid: { color: '#f3f4f6' },
+        ticks: { precision: 0 }
+      }
+    }
+  }
+});
+
+/* ================================================================
+   Chart 2 – Donation Status (Doughnut)
+================================================================ */
+new Chart(document.getElementById('statusChart'), {
+  type: 'doughnut',
+  data: {
+    labels: statusLabels,
+    datasets: [{
+      data: statusCounts,
+      backgroundColor: [SUCCESS, PRIMARY, SECONDARY, DANGER, WARNING].slice(0, statusLabels.length),
+      borderWidth: 2,
+      borderColor: '#fff',
+      hoverOffset: 8
+    }]
+  },
+  options: {
+    responsive: true,
+    cutout: '65%',
+    plugins: {
+      legend: { position: 'bottom', labels: { usePointStyle: true, padding: 14, font: { size: 11 } } },
+      tooltip: {
+        backgroundColor: '#fff',
+        borderColor: '#e5e7eb',
+        borderWidth: 1,
+        titleColor: '#111827',
+        bodyColor: '#374151',
+        callbacks: {
+          label: ctx => ` ${ctx.label}: ${ctx.parsed} (${Math.round(ctx.parsed / ctx.dataset.data.reduce((a,b)=>a+b,0)*100)}%)`
+        }
+      }
+    }
+  }
+});
+
+/* ================================================================
+   Chart 3 – Food Category Distribution (Horizontal Bar)
+================================================================ */
+new Chart(document.getElementById('categoryChart'), {
+  type: 'bar',
+  data: {
+    labels: categoryLabels,
+    datasets: [{
+      label: 'Donations',
+      data: categoryCounts,
+      backgroundColor: DOUGHNUT_COLORS.slice(0, categoryLabels.length).map(c => c + '33'),
+      borderColor:     DOUGHNUT_COLORS.slice(0, categoryLabels.length),
+      borderWidth: 2,
+      borderRadius: 6,
+      borderSkipped: false
+    }]
+  },
+  options: {
+    indexAxis: 'y',
+    responsive: true,
+    plugins: {
+      legend: { display: false },
+      tooltip: {
+        backgroundColor: '#fff',
+        borderColor: '#e5e7eb',
+        borderWidth: 1,
+        titleColor: '#111827',
+        bodyColor: '#374151'
+      }
+    },
+    scales: {
+      x: {
+        beginAtZero: true,
+        grid: { color: '#f3f4f6' },
+        ticks: { precision: 0 }
+      },
+      y: { grid: { display: false } }
+    }
+  }
+});
+
+/* ================================================================
+   Chart 4 – User Role Distribution (Doughnut)
+================================================================ */
+new Chart(document.getElementById('roleChart'), {
+  type: 'doughnut',
+  data: {
+    labels: roleLabels,
+    datasets: [{
+      data: roleCounts,
+      backgroundColor: [PRIMARY, WARNING, SUCCESS],
+      borderWidth: 2,
+      borderColor: '#fff',
+      hoverOffset: 8
+    }]
+  },
+  options: {
+    responsive: true,
+    cutout: '65%',
+    plugins: {
+      legend: { position: 'bottom', labels: { usePointStyle: true, padding: 14, font: { size: 11 } } },
+      tooltip: {
+        backgroundColor: '#fff',
+        borderColor: '#e5e7eb',
+        borderWidth: 1,
+        titleColor: '#111827',
+        bodyColor: '#374151',
+        callbacks: {
+          label: ctx => ` ${ctx.label}: ${ctx.parsed}`
+        }
+      }
+    }
+  }
+});
+</script>
+{% endblock %}

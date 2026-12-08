@@ -1,0 +1,1302 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FoodShare — Share Food, Spread Hope</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+:root{--primary:#16a34a;--primary-dark:#15803d;--primary-light:#bbf7d0;--accent:#f59e0b;--accent-dark:#d97706;--text-dark:#1e293b;--text-muted:#64748b;--border:#e2e8f0;--shadow:0 4px 16px rgba(0,0,0,.08),0 2px 4px rgba(0,0,0,.04);--shadow-lg:0 10px 40px rgba(0,0,0,.12);--radius:12px;--radius-lg:20px}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{font-family:'Inter',sans-serif;color:var(--text-dark);overflow-x:hidden}
+/* NAV */
+.navbar{background:rgba(255,255,255,.97);backdrop-filter:blur(20px);box-shadow:0 2px 20px rgba(0,0,0,.07);padding:.75rem 0}
+.brand-icon{width:42px;height:42px;background:linear-gradient(135deg,var(--primary),#059669);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:1.3rem;box-shadow:0 4px 12px rgba(22,163,74,.3);flex-shrink:0}
+.brand-name{font-size:1.2rem;font-weight:800;color:var(--text-dark);letter-spacing:-.02em}
+.brand-tagline{font-size:.62rem;color:var(--text-muted);letter-spacing:.05em;text-transform:uppercase}
+.nav-link{font-weight:500;color:var(--text-dark)!important;padding:.45rem .85rem!important;border-radius:8px;transition:all .2s}
+.nav-link:hover,.nav-link.active{color:var(--primary)!important;background:rgba(22,163,74,.08)}
+/* TOAST */
+.demo-toast{position:fixed;top:84px;right:20px;z-index:10500;background:#fff;border-left:4px solid var(--primary);border-radius:12px;padding:.85rem 1.2rem;box-shadow:0 10px 30px rgba(0,0,0,.15);font-size:.88rem;font-weight:600;display:flex;align-items:center;gap:.6rem;max-width:340px;animation:slideIn .2s ease}
+@keyframes slideIn{from{opacity:0;transform:translateX(20px)}to{opacity:1;transform:translateX(0)}}
+/* PAGES */
+.page{display:none}.page.active{display:block}
+/* HERO */
+.hero-section{min-height:100vh;background:linear-gradient(135deg,#f0fdf4 0%,#fff 50%,#fffbeb 100%);position:relative;overflow:hidden;display:flex;align-items:center;padding:5rem 0 4rem}
+.hero-section::before{content:'';position:absolute;width:600px;height:600px;border-radius:50%;background:radial-gradient(circle,rgba(22,163,74,.08) 0%,transparent 70%);top:-100px;right:-150px;pointer-events:none}
+.hero-section::after{content:'';position:absolute;width:400px;height:400px;border-radius:50%;background:radial-gradient(circle,rgba(245,158,11,.08) 0%,transparent 70%);bottom:-100px;left:-100px;pointer-events:none}
+.text-gradient{background:linear-gradient(135deg,var(--primary) 0%,#059669 50%,var(--accent) 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.hero-title{font-size:clamp(2.4rem,6vw,4.2rem);font-weight:900;letter-spacing:-.04em;line-height:1.1}
+.hero-subtitle{font-size:1.1rem;color:var(--text-muted);line-height:1.75;max-width:500px}
+.btn-primary{background:linear-gradient(135deg,var(--primary),#059669);border:none;border-radius:10px;font-weight:600;box-shadow:0 4px 14px rgba(22,163,74,.35);transition:all .2s}
+.btn-primary:hover{transform:translateY(-2px);box-shadow:0 6px 20px rgba(22,163,74,.45)}
+.btn-outline-primary{border:2px solid var(--primary);color:var(--primary);border-radius:10px;font-weight:600;transition:all .2s}
+.btn-outline-primary:hover{background:var(--primary);color:#fff;transform:translateY(-2px)}
+.food-emoji-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;padding:1.75rem;background:#fff;border-radius:var(--radius-lg);box-shadow:var(--shadow-lg)}
+.food-emoji-item{aspect-ratio:1;display:flex;align-items:center;justify-content:center;font-size:1.8rem;background:#f8fafc;border-radius:var(--radius);cursor:default;transition:transform .2s}
+.food-emoji-item:hover{transform:scale(1.12);background:rgba(22,163,74,.08)}
+.floating-card{background:#fff;border-radius:16px;padding:.85rem 1.1rem;box-shadow:var(--shadow-lg);display:inline-flex;align-items:center;gap:.7rem;font-size:.82rem;font-weight:600;animation:float 3s ease-in-out infinite}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
+.hero-stat-num{font-size:1.4rem;font-weight:900;color:var(--primary);line-height:1}
+.hero-stat-lbl{font-size:.7rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:.05em}
+/* SECTION */
+.section-badge{display:inline-flex;align-items:center;gap:.4rem;background:rgba(22,163,74,.1);color:var(--primary);border:1px solid rgba(22,163,74,.2);border-radius:50px;padding:.35rem 1rem;font-size:.78rem;font-weight:600;letter-spacing:.04em;text-transform:uppercase;margin-bottom:1rem}
+.section-title{font-size:clamp(1.6rem,3vw,2.4rem);font-weight:800;letter-spacing:-.03em;margin-bottom:.75rem}
+.section-subtitle{font-size:1rem;color:var(--text-muted);max-width:600px;margin:0 auto 2.5rem;line-height:1.7}
+/* HOW CARDS */
+.how-card{background:#fff;border-radius:var(--radius-lg);padding:2rem 1.5rem;box-shadow:var(--shadow);border:1px solid var(--border);text-align:center;transition:all .25s;position:relative}
+.how-card:hover{transform:translateY(-6px);box-shadow:var(--shadow-lg);border-color:var(--primary-light)}
+.how-step{position:absolute;top:-14px;left:50%;transform:translateX(-50%);width:28px;height:28px;border-radius:50%;background:linear-gradient(135deg,var(--primary),#059669);color:#fff;font-size:.75rem;font-weight:800;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 10px rgba(22,163,74,.4)}
+.how-icon{width:72px;height:72px;border-radius:var(--radius-lg);display:flex;align-items:center;justify-content:center;font-size:2rem;margin:0 auto 1.25rem;background:linear-gradient(135deg,rgba(22,163,74,.1),rgba(5,150,105,.05))}
+/* STATS */
+.impact-section{background:linear-gradient(135deg,var(--primary) 0%,#059669 60%,#047857 100%);position:relative;overflow:hidden}
+.impact-num{font-size:clamp(2rem,5vw,3.2rem);font-weight:900;letter-spacing:-.04em}
+/* DONATION CARDS */
+.donation-card{background:#fff;border-radius:var(--radius-lg);box-shadow:var(--shadow);border:1px solid var(--border);overflow:hidden;transition:all .25s;height:100%}
+.donation-card:hover{transform:translateY(-6px);box-shadow:var(--shadow-lg);border-color:rgba(22,163,74,.3)}
+.donation-card-header{height:160px;display:flex;align-items:center;justify-content:center;font-size:3.5rem;position:relative}
+.badge-veg{background:rgba(22,163,74,.1);color:var(--primary);border:1px solid rgba(22,163,74,.3);font-size:.7rem;font-weight:600;padding:.2rem .6rem;border-radius:50px}
+.badge-nonveg{background:rgba(220,38,38,.08);color:#dc2626;border:1px solid rgba(220,38,38,.25);font-size:.7rem;font-weight:600;padding:.2rem .6rem;border-radius:50px}
+/* CATEGORY */
+.cat-card{background:#fff;border-radius:var(--radius-lg);padding:1.5rem 1rem;text-align:center;border:2px solid var(--border);transition:all .25s;cursor:pointer}
+.cat-card:hover{border-color:var(--primary);background:linear-gradient(135deg,#f0fdf4,#fff);transform:translateY(-5px);box-shadow:0 8px 32px rgba(22,163,74,.2)}
+/* DASHBOARD */
+.stat-card{background:#fff;border-radius:var(--radius-lg);padding:1.6rem;box-shadow:var(--shadow);border:1px solid var(--border);position:relative;overflow:hidden;transition:all .25s}
+.stat-card:hover{transform:translateY(-4px);box-shadow:var(--shadow-lg)}
+.stat-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px}
+.stat-green::before{background:linear-gradient(90deg,var(--primary),#059669)}
+.stat-orange::before{background:linear-gradient(90deg,var(--accent),#f97316)}
+.stat-blue::before{background:linear-gradient(90deg,#0ea5e9,#6366f1)}
+.stat-purple::before{background:linear-gradient(90deg,#7c3aed,#a855f7)}
+.stat-icon{width:52px;height:52px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:1.4rem;margin-bottom:.9rem}
+.icon-green{background:rgba(22,163,74,.1);color:var(--primary)}
+.icon-orange{background:rgba(245,158,11,.1);color:var(--accent)}
+.icon-blue{background:rgba(14,165,233,.1);color:#0ea5e9}
+.icon-purple{background:rgba(124,58,237,.1);color:#7c3aed}
+.stat-number{font-size:2rem;font-weight:900;letter-spacing:-.04em;line-height:1}
+.stat-label{font-size:.82rem;color:var(--text-muted);font-weight:500}
+/* SIDEBAR */
+.dashboard-layout{display:flex;min-height:100vh;padding-top:70px;background:#f8fafc}
+.sidebar{width:240px;background:#fff;border-right:1px solid var(--border);padding:1.25rem 1rem;flex-shrink:0}
+.sidebar-nav-link{display:flex;align-items:center;gap:.7rem;padding:.7rem 1rem;border-radius:10px;color:var(--text-muted);font-weight:500;font-size:.88rem;cursor:pointer;transition:all .2s;text-decoration:none;margin-bottom:3px}
+.sidebar-nav-link:hover{background:rgba(22,163,74,.08);color:var(--primary)}
+.sidebar-nav-link.active{background:rgba(22,163,74,.1);color:var(--primary);font-weight:600}
+.sidebar-section-label{font-size:.68rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--text-muted);padding:.9rem 1rem .35rem;opacity:.6}
+.dashboard-main{flex:1;padding:2rem;overflow:auto}
+/* STATUS BADGE */
+.status-badge{padding:.25rem .75rem;border-radius:50px;font-size:.72rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase}
+.s-posted{background:rgba(14,165,233,.1);color:#0ea5e9;border:1px solid rgba(14,165,233,.25)}
+.s-accepted{background:rgba(245,158,11,.1);color:#d97706;border:1px solid rgba(245,158,11,.25)}
+.s-picked{background:rgba(124,58,237,.1);color:#7c3aed;border:1px solid rgba(124,58,237,.25)}
+.s-completed{background:rgba(22,163,74,.2);color:var(--primary-dark);border:1px solid rgba(22,163,74,.4)}
+/* TRACKER */
+.tracker{display:flex;justify-content:space-between;position:relative;padding:1.5rem 0}
+.tracker::before{content:'';position:absolute;top:calc(1.5rem + 20px);left:10%;right:10%;height:3px;background:var(--border)}
+.tracker-step{display:flex;flex-direction:column;align-items:center;gap:.45rem;position:relative;z-index:1;flex:1}
+.tracker-dot{width:40px;height:40px;border-radius:50%;border:3px solid var(--border);background:#fff;display:flex;align-items:center;justify-content:center;font-size:.95rem}
+.tracker-step.done .tracker-dot{border-color:var(--primary);background:var(--primary);color:#fff}
+.tracker-step.active .tracker-dot{border-color:var(--accent);background:var(--accent);color:#fff;box-shadow:0 0 0 6px rgba(245,158,11,.2)}
+.tracker-label{font-size:.68rem;font-weight:600;color:var(--text-muted);text-align:center;text-transform:uppercase;letter-spacing:.03em}
+.tracker-step.done .tracker-label{color:var(--primary)}
+.tracker-step.active .tracker-label{color:var(--accent-dark)}
+/* FOOTER */
+footer{background:#0f172a;color:#94a3b8}
+footer h6{color:#fff;font-weight:700}
+footer a{color:#94a3b8;text-decoration:none;font-size:.88rem;transition:color .2s}
+footer a:hover{color:var(--primary-light)}
+.footer-social a{width:34px;height:34px;border-radius:8px;background:rgba(255,255,255,.08);display:inline-flex;align-items:center;justify-content:center;color:#94a3b8;text-decoration:none;transition:all .2s}
+.footer-social a:hover{background:var(--primary);color:#fff}
+/* NOTIFICATION */
+.notif-item{background:#fff;border:1px solid var(--border);border-radius:var(--radius);padding:1rem 1.25rem;margin-bottom:.6rem;transition:all .2s}
+.notif-item.unread{background:#f0fdf4;border-left:3px solid var(--primary)}
+/* FORM */
+.form-control,.form-select{border:1.5px solid var(--border);border-radius:10px;padding:.6rem 1rem;font-size:.92rem}
+.form-control:focus,.form-select:focus{border-color:var(--primary);box-shadow:0 0 0 3px rgba(22,163,74,.12);outline:none}
+.form-label{font-weight:600;font-size:.85rem;margin-bottom:.35rem}
+/* RESPONSIVE */
+@media(max-width:768px){.hero-visual{display:none}.hero-title{font-size:2.4rem}.sidebar{display:none}.dashboard-main{padding:1.25rem}}
+</style>
+</head>
+<body>
+
+<!-- ══════════════════════════════════════════
+     NAVBAR (shared)
+══════════════════════════════════════════ -->
+<nav class="navbar navbar-expand-lg navbar-light fixed-top">
+  <div class="container">
+    <a class="navbar-brand d-flex align-items-center gap-2" href="#" onclick="showPage('home');return false;">
+      <div class="brand-icon">🍱</div>
+      <div>
+        <div class="brand-name">FoodShare</div>
+        <div class="brand-tagline">Share Food · Spread Hope</div>
+      </div>
+    </a>
+    <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#mainNavCollapse" aria-label="Toggle navigation">
+      <span class="navbar-toggler-icon"></span>
+    </button>
+    <div class="collapse navbar-collapse" id="mainNavCollapse">
+      <div class="navbar-nav align-items-lg-center gap-1 mx-auto my-2 my-lg-0">
+        <a class="nav-link active" data-nav="home" href="#" onclick="showPage('home');return false;">Home</a>
+        <a class="nav-link" data-nav="listings" href="#" onclick="showPage('listings');return false;">Browse Donations</a>
+        <a class="nav-link" data-nav="map" href="#" onclick="showPage('map');return false;">Map</a>
+        <a class="nav-link" data-nav="how" href="#" onclick="showPage('home','#how-it-works');return false;">How It Works</a>
+      </div>
+      <div id="navAuthArea" class="d-flex align-items-center gap-2"></div>
+    </div>
+  </div>
+</nav>
+
+<!-- ══════════════════════════════════════════
+     PAGE 1 — HOMEPAGE
+══════════════════════════════════════════ -->
+<div id="page-home" class="page active">
+
+  <!-- HERO -->
+  <section class="hero-section">
+    <div class="container position-relative" style="z-index:2">
+      <div class="row align-items-center g-5">
+        <div class="col-lg-6">
+          <div class="section-badge mb-3">
+            <span>🌱</span> Basaveshwar Engineering College, Bagalkote
+          </div>
+          <h1 class="hero-title mb-3">
+            Share Food.<br>
+            <span class="text-gradient">Spread Hope.</span>
+          </h1>
+          <p class="hero-subtitle mb-4">
+            Connect surplus food from restaurants, hotels, bakeries & events with NGOs and volunteers who deliver it to those in need — in real time.
+          </p>
+          <div class="d-flex flex-wrap gap-3 mb-4">
+            <button class="btn btn-primary px-4 py-2" onclick="handleDonateAction()">
+              <i class="bi bi-gift me-2"></i>Donate Food
+            </button>
+            <button class="btn btn-outline-primary px-4 py-2" onclick="showPage('listings')">
+              <i class="bi bi-search me-2"></i>Find Food
+            </button>
+          </div>
+          <div class="d-flex gap-4 flex-wrap">
+            <div>
+              <div class="hero-stat-num" data-count="12400">12,400+</div>
+              <div class="hero-stat-lbl">Meals Shared</div>
+            </div>
+            <div style="width:1px;background:var(--border)"></div>
+            <div>
+              <div class="hero-stat-num" data-count="320">320+</div>
+              <div class="hero-stat-lbl">NGO Partners</div>
+            </div>
+            <div style="width:1px;background:var(--border)"></div>
+            <div>
+              <div class="hero-stat-num" data-count="1800">1,800+</div>
+              <div class="hero-stat-lbl">Volunteers</div>
+            </div>
+          </div>
+        </div>
+        <div class="col-lg-6 hero-visual">
+          <div class="position-relative d-flex justify-content-center align-items-center">
+            <div class="food-emoji-grid">
+              <div class="food-emoji-item">🍛</div><div class="food-emoji-item">🍞</div>
+              <div class="food-emoji-item">🥗</div><div class="food-emoji-item">🍰</div>
+              <div class="food-emoji-item">🫓</div><div class="food-emoji-item">🍜</div>
+              <div class="food-emoji-item">🥘</div><div class="food-emoji-item">🍱</div>
+              <div class="food-emoji-item">🍚</div><div class="food-emoji-item">🥙</div>
+              <div class="food-emoji-item">🧆</div><div class="food-emoji-item">🫕</div>
+              <div class="food-emoji-item">🥞</div><div class="food-emoji-item">🫔</div>
+              <div class="food-emoji-item">🍲</div><div class="food-emoji-item">🌮</div>
+            </div>
+            <div class="floating-card position-absolute" style="top:-5%;left:-10%;animation-delay:0s">
+              <div style="width:38px;height:38px;border-radius:10px;background:rgba(22,163,74,.12);display:flex;align-items:center;justify-content:center;font-size:1.3rem">✅</div>
+              <div><div style="font-size:.8rem;font-weight:700;color:var(--text-dark)">Donation Accepted!</div><div style="font-size:.7rem;color:var(--text-muted)">Akshaya Foundation</div></div>
+            </div>
+            <div class="floating-card position-absolute" style="bottom:-5%;right:-10%;animation-delay:1.5s">
+              <div style="width:38px;height:38px;border-radius:10px;background:rgba(245,158,11,.12);display:flex;align-items:center;justify-content:center;font-size:1.3rem">🚚</div>
+              <div><div style="font-size:.8rem;font-weight:700;color:var(--text-dark)">Food Delivered!</div><div style="font-size:.7rem;color:var(--text-muted)">50 people served</div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- HOW IT WORKS -->
+  <section id="how-it-works" class="py-6" style="padding:5rem 0;background:#fff">
+    <div class="container text-center">
+      <div class="section-badge">🔄 Simple Process</div>
+      <h2 class="section-title">How It Works</h2>
+      <p class="section-subtitle mx-auto">Three easy steps to rescue food and feed communities</p>
+      <div class="row g-4 mt-2">
+        <div class="col-md-4">
+          <div class="how-card">
+            <div class="how-step">1</div>
+            <div class="how-icon">🍽</div>
+            <h5 class="fw-700 mb-2">Post Surplus Food</h5>
+            <p class="text-muted small">Restaurants, hotels and event organisers post available food with quantity, type and pickup time.</p>
+          </div>
+        </div>
+        <div class="col-md-4">
+          <div class="how-card">
+            <div class="how-step">2</div>
+            <div class="how-icon">🤝</div>
+            <h5 class="fw-700 mb-2">NGO / Volunteer Accepts</h5>
+            <p class="text-muted small">Registered NGOs or volunteers browse nearby listings and accept the pickup — instantly notified.</p>
+          </div>
+        </div>
+        <div class="col-md-4">
+          <div class="how-card">
+            <div class="how-step">3</div>
+            <div class="how-icon">🏘</div>
+            <h5 class="fw-700 mb-2">Food Reaches Those in Need</h5>
+            <p class="text-muted small">The food is picked up and delivered to shelters, orphanages or underserved communities.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- IMPACT STATS -->
+  <section class="impact-section py-5 text-white">
+    <div class="container">
+      <div class="row g-4 text-center">
+        <div class="col-6 col-md-3">
+          <div class="impact-num">12,400+</div>
+          <div style="opacity:.85;font-size:.9rem;margin-top:.3rem">Meals Rescued</div>
+        </div>
+        <div class="col-6 col-md-3">
+          <div class="impact-num">320+</div>
+          <div style="opacity:.85;font-size:.9rem;margin-top:.3rem">NGO Partners</div>
+        </div>
+        <div class="col-6 col-md-3">
+          <div class="impact-num">1,800+</div>
+          <div style="opacity:.85;font-size:.9rem;margin-top:.3rem">Active Volunteers</div>
+        </div>
+        <div class="col-6 col-md-3">
+          <div class="impact-num">98%</div>
+          <div style="opacity:.85;font-size:.9rem;margin-top:.3rem">Delivery Success</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CATEGORIES -->
+  <section style="padding:5rem 0;background:#f8fafc">
+    <div class="container text-center">
+      <div class="section-badge">🗂 Browse by Type</div>
+      <h2 class="section-title">Food Categories</h2>
+      <div class="row g-3 mt-2">
+        <div class="col-6 col-md-3 col-lg-2">
+          <div class="cat-card" onclick="browseCategory('Cooked')"><div style="font-size:2.2rem;margin-bottom:.5rem">🍛</div><div class="fw-600 small">Cooked Meals</div><div class="text-muted" style="font-size:.75rem">48 available</div></div>
+        </div>
+        <div class="col-6 col-md-3 col-lg-2">
+          <div class="cat-card" onclick="browseCategory('Bakery')"><div style="font-size:2.2rem;margin-bottom:.5rem">🍞</div><div class="fw-600 small">Bakery Items</div><div class="text-muted" style="font-size:.75rem">23 available</div></div>
+        </div>
+        <div class="col-6 col-md-3 col-lg-2">
+          <div class="cat-card" onclick="browseCategory('')"><div style="font-size:2.2rem;margin-bottom:.5rem">🥗</div><div class="fw-600 small">Fresh Produce</div><div class="text-muted" style="font-size:.75rem">17 available</div></div>
+        </div>
+        <div class="col-6 col-md-3 col-lg-2">
+          <div class="cat-card" onclick="browseCategory('Sweets')"><div style="font-size:2.2rem;margin-bottom:.5rem">🍰</div><div class="fw-600 small">Sweets & Desserts</div><div class="text-muted" style="font-size:.75rem">31 available</div></div>
+        </div>
+        <div class="col-6 col-md-3 col-lg-2">
+          <div class="cat-card" onclick="browseCategory('Breakfast')"><div style="font-size:2.2rem;margin-bottom:.5rem">🍱</div><div class="fw-600 small">Packed Meals</div><div class="text-muted" style="font-size:.75rem">19 available</div></div>
+        </div>
+        <div class="col-6 col-md-3 col-lg-2">
+          <div class="cat-card" onclick="browseCategory('')"><div style="font-size:2.2rem;margin-bottom:.5rem">🥤</div><div class="fw-600 small">Beverages</div><div class="text-muted" style="font-size:.75rem">12 available</div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FEATURED LISTINGS -->
+  <section style="padding:5rem 0;background:#fff">
+    <div class="container">
+      <div class="text-center mb-4">
+        <div class="section-badge">🔥 Live Now</div>
+        <h2 class="section-title">Recent Donations</h2>
+      </div>
+      <div class="row g-4">
+        <div class="col-md-6 col-lg-4">
+          <div class="donation-card">
+            <div class="donation-card-header" style="background:linear-gradient(135deg,#f0fdf4,#d1fae5)">🍛</div>
+            <div class="p-3 d-flex flex-column gap-2">
+              <div class="d-flex justify-content-between align-items-start">
+                <h6 class="fw-700 mb-0">Vegetable Biryani</h6>
+                <span class="badge-veg">🟢 Veg</span>
+              </div>
+              <div class="d-flex gap-2 flex-wrap">
+                <span class="text-muted small"><i class="bi bi-people"></i> Serves 30</span>
+                <span class="text-muted small"><i class="bi bi-geo-alt"></i> Bagalkote</span>
+              </div>
+              <div class="text-muted small"><i class="bi bi-clock text-danger"></i> Expires: 8:00 PM today</div>
+              <div class="d-flex justify-content-between align-items-center pt-1">
+                <small class="text-muted">By: Hotel Sangam</small>
+                <button class="btn btn-primary btn-sm px-3" onclick="handleClaimDonation('Vegetable Biryani','15 kg','Hotel Sangam','Bagalkote','8:00 PM today','🍛','Veg')">Accept</button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="col-md-6 col-lg-4">
+          <div class="donation-card">
+            <div class="donation-card-header" style="background:linear-gradient(135deg,#fffbeb,#fde68a)">🍰</div>
+            <div class="p-3 d-flex flex-column gap-2">
+              <div class="d-flex justify-content-between align-items-start">
+                <h6 class="fw-700 mb-0">Assorted Sweets (5 kg)</h6>
+                <span class="badge-veg">🟢 Veg</span>
+              </div>
+              <div class="d-flex gap-2 flex-wrap">
+                <span class="text-muted small"><i class="bi bi-people"></i> Serves 50</span>
+                <span class="text-muted small"><i class="bi bi-geo-alt"></i> Station Road</span>
+              </div>
+              <div class="text-muted small"><i class="bi bi-clock text-danger"></i> Expires: 10:00 PM today</div>
+              <div class="d-flex justify-content-between align-items-center pt-1">
+                <small class="text-muted">By: Ramesh Kumar</small>
+                <button class="btn btn-primary btn-sm px-3" onclick="handleClaimDonation('Assorted Sweets (5 kg)','5 kg','Ramesh Kumar','Station Road','10:00 PM today','🍰','Veg')">Accept</button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="col-md-6 col-lg-4">
+          <div class="donation-card">
+            <div class="donation-card-header" style="background:linear-gradient(135deg,#fdf4ff,#e9d5ff)">🍗</div>
+            <div class="p-3 d-flex flex-column gap-2">
+              <div class="d-flex justify-content-between align-items-start">
+                <h6 class="fw-700 mb-0">Chicken Curry + Rice</h6>
+                <span class="badge-nonveg">🔴 Non-Veg</span>
+              </div>
+              <div class="d-flex gap-2 flex-wrap">
+                <span class="text-muted small"><i class="bi bi-people"></i> Serves 20</span>
+                <span class="text-muted small"><i class="bi bi-geo-alt"></i> Civil Lines</span>
+              </div>
+              <div class="text-muted small"><i class="bi bi-clock text-danger"></i> Expires: 7:30 PM today</div>
+              <div class="d-flex justify-content-between align-items-center pt-1">
+                <small class="text-muted">By: Punjabi Dhaba</small>
+                <button class="btn btn-primary btn-sm px-3" onclick="handleClaimDonation('Chicken Curry + Rice','8 kg','Punjabi Dhaba','Civil Lines','7:30 PM today','🍗','Non-Veg')">Accept</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="text-center mt-4">
+        <button class="btn btn-outline-primary px-5" onclick="showPage('listings')">
+          View All Donations <i class="bi bi-arrow-right ms-1"></i>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- CTA -->
+  <section style="background:linear-gradient(135deg,var(--primary),#059669,#047857);padding:4rem 0;text-align:center;color:#fff">
+    <div class="container">
+      <h2 style="font-size:2rem;font-weight:800;margin-bottom:.75rem">Ready to Make a Difference?</h2>
+      <p style="opacity:.88;max-width:500px;margin:0 auto 2rem;font-size:1.05rem">Join 2,000+ donors, NGOs and volunteers already fighting food waste and hunger in Karnataka.</p>
+      <div class="d-flex justify-content-center gap-3 flex-wrap">
+        <button class="btn btn-light px-4 py-2 fw-600" style="color:var(--primary)" onclick="handleDonateAction()">
+          <i class="bi bi-gift me-2"></i>Start Donating
+        </button>
+        <button class="btn btn-outline-light px-4 py-2 fw-600" onclick="openAuth('register','ngo')">
+          <i class="bi bi-people me-2"></i>Join as NGO
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- FOOTER -->
+  <footer class="py-5">
+    <div class="container">
+      <div class="row g-4 pb-4" style="border-bottom:1px solid rgba(255,255,255,.08)">
+        <div class="col-lg-4">
+          <div class="d-flex align-items-center gap-2 mb-3">
+            <div class="brand-icon">🍱</div>
+            <div>
+              <div style="color:#fff;font-size:1.1rem;font-weight:800">FoodShare</div>
+              <div class="brand-tagline">Share Food · Spread Hope</div>
+            </div>
+          </div>
+          <p style="font-size:.88rem;line-height:1.7;max-width:300px">A community project by CSE students at Basaveshwar Engineering College, Bagalkote — fighting food waste and hunger together.</p>
+        </div>
+        <div class="col-6 col-lg-2">
+          <h6 class="mb-3">Platform</h6>
+          <ul style="list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:.5rem">
+            <li><a href="#" onclick="showPage('listings');return false;">Browse Donations</a></li>
+            <li><a href="#" onclick="handleDonateAction();return false;">Donate Food</a></li>
+            <li><a href="#" onclick="showPage('map');return false;">Map View</a></li>
+            <li><a href="#" onclick="showPage('home','#how-it-works');return false;">How It Works</a></li>
+          </ul>
+        </div>
+        <div class="col-6 col-lg-2">
+          <h6 class="mb-3">Get Involved</h6>
+          <ul style="list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:.5rem">
+            <li><a href="#" onclick="openAuth('register','ngo');return false;">Join as NGO</a></li>
+            <li><a href="#" onclick="openAuth('register','volunteer');return false;">Volunteer</a></li>
+            <li><a href="#" onclick="showPage('listings');return false;">Find Food</a></li>
+            <li><a href="#" onclick="openAuth('login');return false;">Login</a></li>
+          </ul>
+        </div>
+        <div class="col-lg-4">
+          <h6 class="mb-3">Contact</h6>
+          <div style="display:flex;flex-direction:column;gap:.6rem;font-size:.88rem">
+            <div><i class="bi bi-geo-alt me-2 text-success"></i>BEC Campus, Bagalkote, Karnataka 587103</div>
+            <div><i class="bi bi-envelope me-2 text-success"></i>foodshare@bec.edu.in</div>
+            <div><i class="bi bi-telephone me-2 text-success"></i>+91 98765 43210</div>
+          </div>
+        </div>
+      </div>
+      <div class="d-flex justify-content-between align-items-center pt-4 flex-wrap gap-2" style="font-size:.82rem;color:#64748b">
+        <div>© 2026 FoodShare — Basaveshwar Engineering College. All rights reserved.</div>
+        <div>Built with ❤️ by CSE Students | Community Project</div>
+      </div>
+    </div>
+  </footer>
+</div><!-- /page-home -->
+
+<!-- ══════════════════════════════════════════
+     PAGE 2 — FOOD LISTINGS
+══════════════════════════════════════════ -->
+<div id="page-listings" class="page" style="padding-top:70px;min-height:100vh;background:#f8fafc">
+  <div style="background:linear-gradient(135deg,#f0fdf4,#fff);border-bottom:1px solid var(--border);padding:2.5rem 0 1.5rem">
+    <div class="container">
+      <div class="d-flex justify-content-between align-items-start flex-wrap gap-3">
+        <div>
+          <h1 style="font-size:1.9rem;font-weight:800;letter-spacing:-.03em;margin-bottom:.25rem">Available Donations</h1>
+          <div class="text-muted small"><i class="bi bi-geo-alt"></i> Bagalkote, Karnataka · <strong>7 donations</strong> available now</div>
+        </div>
+        <button class="btn btn-primary px-4" onclick="handleDonateAction()"><i class="bi bi-plus-lg me-2"></i>Add Donation</button>
+      </div>
+    </div>
+  </div>
+  <div class="container py-4">
+    <!-- Filter bar -->
+    <div class="bg-white rounded-4 p-3 mb-4 shadow-sm border">
+      <div class="row g-3 align-items-end">
+        <div class="col-md-4"><label class="form-label">Search</label><input class="form-control" id="filterSearch" placeholder="🔍 Search food name..." oninput="filterListings()"></div>
+        <div class="col-md-3"><label class="form-label">City</label><select class="form-select" id="filterCity" onchange="filterListings()"><option value="">All Cities</option><option value="Bagalkote">Bagalkote</option><option value="Station">Station Rd</option><option value="Civil">Civil Lines</option></select></div>
+        <div class="col-md-3"><label class="form-label">Category</label><select class="form-select" id="filterCat" onchange="filterListings()"><option value="">All Categories</option><option value="Cooked">Cooked Meals</option><option value="Bakery">Bakery Items</option><option value="Sweets">Sweets & Desserts</option><option value="Breakfast">Breakfast Items</option></select></div>
+        <div class="col-md-2"><button class="btn btn-outline-secondary w-100" onclick="resetListingsFilter()">Reset</button></div>
+      </div>
+    </div>
+    <div class="row g-4" id="listingsGrid">
+      <!-- Cards -->
+      <div class="col-md-6 col-lg-4" onclick="handleClaimDonation('Vegetable Biryani','15 kg','Hotel Sangam','Bagalkote','Today 8:00 PM','🍛','Veg')">
+        <div class="donation-card" style="cursor:pointer">
+          <div class="donation-card-header" style="background:linear-gradient(135deg,#f0fdf4,#d1fae5)">🍛</div>
+          <div class="p-3">
+            <div class="d-flex justify-content-between mb-1"><h6 class="fw-700 mb-0">Vegetable Biryani</h6><span class="badge-veg">Veg</span></div>
+            <div class="text-muted small mb-2">Cooked Meals · Hotel Sangam</div>
+            <div class="d-flex flex-wrap gap-2 mb-2">
+              <span class="badge bg-light text-dark border small"><i class="bi bi-people"></i> 30 serves</span>
+              <span class="badge bg-light text-dark border small"><i class="bi bi-box"></i> 15 kg</span>
+              <span class="badge bg-light text-dark border small"><i class="bi bi-geo-alt"></i> Bagalkote</span>
+            </div>
+            <div class="small text-danger mb-3"><i class="bi bi-clock-history"></i> Deadline: Today 8:00 PM</div>
+            <button class="btn btn-primary btn-sm w-100">View & Accept</button>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-6 col-lg-4" onclick="handleClaimDonation('Birthday Cake Slices','3 kg','Priya Events','Civil Lines','Today 9:00 PM','🎂','Veg')">
+        <div class="donation-card" style="cursor:pointer">
+          <div class="donation-card-header" style="background:linear-gradient(135deg,#fffbeb,#fde68a)">🎂</div>
+          <div class="p-3">
+            <div class="d-flex justify-content-between mb-1"><h6 class="fw-700 mb-0">Birthday Cake Slices</h6><span class="badge-veg">Veg</span></div>
+            <div class="text-muted small mb-2">Sweets & Desserts · Priya Events</div>
+            <div class="d-flex flex-wrap gap-2 mb-2">
+              <span class="badge bg-light text-dark border small"><i class="bi bi-people"></i> 60 serves</span>
+              <span class="badge bg-light text-dark border small"><i class="bi bi-box"></i> 3 kg</span>
+              <span class="badge bg-light text-dark border small"><i class="bi bi-geo-alt"></i> Civil Lines</span>
+            </div>
+            <div class="small text-danger mb-3"><i class="bi bi-clock-history"></i> Deadline: Today 9:00 PM</div>
+            <button class="btn btn-primary btn-sm w-100">View & Accept</button>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-6 col-lg-4" onclick="handleClaimDonation('Chicken Curry + Rice','8 kg','Punjabi Dhaba','Station Rd','Today 7:30 PM','🍗','Non-Veg')">
+        <div class="donation-card" style="cursor:pointer">
+          <div class="donation-card-header" style="background:linear-gradient(135deg,#fff1f2,#ffe4e6)">🍗</div>
+          <div class="p-3">
+            <div class="d-flex justify-content-between mb-1"><h6 class="fw-700 mb-0">Chicken Curry + Rice</h6><span class="badge-nonveg">Non-Veg</span></div>
+            <div class="text-muted small mb-2">Cooked Meals · Punjabi Dhaba</div>
+            <div class="d-flex flex-wrap gap-2 mb-2">
+              <span class="badge bg-light text-dark border small"><i class="bi bi-people"></i> 20 serves</span>
+              <span class="badge bg-light text-dark border small"><i class="bi bi-box"></i> 8 kg</span>
+              <span class="badge bg-light text-dark border small"><i class="bi bi-geo-alt"></i> Station Rd</span>
+            </div>
+            <div class="small text-danger mb-3"><i class="bi bi-clock-history"></i> Deadline: Today 7:30 PM</div>
+            <button class="btn btn-primary btn-sm w-100">View & Accept</button>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-6 col-lg-4" onclick="handleClaimDonation('Fresh Bread (40 loaves)','40 loaves','Golden Bakery','MG Road','Tomorrow 7:00 AM','🍞','Veg')">
+        <div class="donation-card" style="cursor:pointer">
+          <div class="donation-card-header" style="background:linear-gradient(135deg,#f0f9ff,#bae6fd)">🍞</div>
+          <div class="p-3">
+            <div class="d-flex justify-content-between mb-1"><h6 class="fw-700 mb-0">Fresh Bread (40 loaves)</h6><span class="badge-veg">Veg</span></div>
+            <div class="text-muted small mb-2">Bakery Items · Golden Bakery</div>
+            <div class="d-flex flex-wrap gap-2 mb-2">
+              <span class="badge bg-light text-dark border small"><i class="bi bi-people"></i> 80 serves</span>
+              <span class="badge bg-light text-dark border small"><i class="bi bi-geo-alt"></i> MG Road</span>
+            </div>
+            <div class="small text-muted mb-3"><i class="bi bi-clock-history"></i> Deadline: Tomorrow 7:00 AM</div>
+            <button class="btn btn-primary btn-sm w-100">View & Accept</button>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-6 col-lg-4" onclick="handleClaimDonation('Dal & Sabzi Combo','12 kg','Ramesh Kumar','Bagalkote','Today 6:00 PM','🥘','Veg')">
+        <div class="donation-card" style="cursor:pointer">
+          <div class="donation-card-header" style="background:linear-gradient(135deg,#faf5ff,#e9d5ff)">🥘</div>
+          <div class="p-3">
+            <div class="d-flex justify-content-between mb-1"><h6 class="fw-700 mb-0">Dal & Sabzi Combo</h6><span class="badge-veg">Veg</span></div>
+            <div class="text-muted small mb-2">Cooked Meals · Ramesh Kumar</div>
+            <div class="d-flex flex-wrap gap-2 mb-2">
+              <span class="badge bg-light text-dark border small"><i class="bi bi-people"></i> 25 serves</span>
+              <span class="badge bg-light text-dark border small"><i class="bi bi-geo-alt"></i> Bagalkote</span>
+            </div>
+            <div class="small text-danger mb-3"><i class="bi bi-clock-history"></i> Deadline: Today 6:00 PM</div>
+            <button class="btn btn-primary btn-sm w-100">View & Accept</button>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-6 col-lg-4" onclick="handleClaimDonation('Idli + Chutney (100 pcs)','100 pcs','Udupi Kitchen','Old Town','Today 10:00 AM','🫓','Veg')">
+        <div class="donation-card" style="cursor:pointer">
+          <div class="donation-card-header" style="background:linear-gradient(135deg,#f0fdf4,#d1fae5)">🫓</div>
+          <div class="p-3">
+            <div class="d-flex justify-content-between mb-1"><h6 class="fw-700 mb-0">Idli + Chutney (100 pcs)</h6><span class="badge-veg">Veg</span></div>
+            <div class="text-muted small mb-2">Breakfast Items · Udupi Kitchen</div>
+            <div class="d-flex flex-wrap gap-2 mb-2">
+              <span class="badge bg-light text-dark border small"><i class="bi bi-people"></i> 50 serves</span>
+              <span class="badge bg-light text-dark border small"><i class="bi bi-geo-alt"></i> Old Town</span>
+            </div>
+            <div class="small text-danger mb-3"><i class="bi bi-clock-history"></i> Deadline: Today 10:00 AM</div>
+            <button class="btn btn-primary btn-sm w-100">View & Accept</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div id="listingsEmpty" class="text-center py-5 text-muted" style="display:none">
+      <div style="font-size:2.5rem;margin-bottom:.5rem">🍽</div>
+      <div class="fw-700">No donations match your filters</div>
+      <button class="btn btn-outline-primary btn-sm mt-2" onclick="resetListingsFilter()">Clear Filters</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════
+     PAGE 3 — DONOR DASHBOARD
+══════════════════════════════════════════ -->
+<div id="page-donor" class="page">
+  <div class="dashboard-layout">
+    <!-- Sidebar -->
+    <div class="sidebar d-none d-lg-block">
+      <div class="sidebar-section-label">Donor Menu</div>
+      <a class="sidebar-nav-link active" href="#" onclick="showPage('donor');return false;"><i class="bi bi-grid" style="width:20px;text-align:center"></i>Dashboard</a>
+      <a class="sidebar-nav-link" href="#" onclick="document.getElementById('donorFoodName').focus();return false;"><i class="bi bi-plus-circle" style="width:20px;text-align:center"></i>Add Donation</a>
+      <a class="sidebar-nav-link" href="#" onclick="showPage('track');return false;"><i class="bi bi-geo" style="width:20px;text-align:center"></i>Track Status</a>
+      <a class="sidebar-nav-link" href="#" onclick="showPage('listings');return false;"><i class="bi bi-list-ul" style="width:20px;text-align:center"></i>Public Listings</a>
+      <div class="sidebar-section-label mt-2">Account</div>
+      <a class="sidebar-nav-link text-danger" href="#" onclick="logoutUser();return false;"><i class="bi bi-box-arrow-left" style="width:20px;text-align:center"></i>Logout</a>
+    </div>
+    <div class="dashboard-main">
+      <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-3">
+        <div>
+          <h2 style="font-size:1.6rem;font-weight:800;letter-spacing:-.03em;margin-bottom:.2rem">Donor Dashboard</h2>
+          <div class="text-muted small">Welcome back, <strong id="donorWelcomeName">Hotel Sangam</strong> 👋</div>
+        </div>
+        <button class="btn btn-primary px-4" onclick="document.getElementById('donorFoodName').focus()"><i class="bi bi-plus-lg me-2"></i>Add Donation</button>
+      </div>
+      <!-- Stat Cards -->
+      <div class="row g-4 mb-4">
+        <div class="col-6 col-lg-3"><div class="stat-card stat-green"><div class="stat-icon icon-green">🍽</div><div class="stat-number">24</div><div class="stat-label">Total Donations</div></div></div>
+        <div class="col-6 col-lg-3"><div class="stat-card stat-blue"><div class="stat-icon icon-blue">📢</div><div class="stat-number">3</div><div class="stat-label">Active / Posted</div></div></div>
+        <div class="col-6 col-lg-3"><div class="stat-card stat-orange"><div class="stat-icon icon-orange">🤝</div><div class="stat-number">8</div><div class="stat-label">Accepted</div></div></div>
+        <div class="col-6 col-lg-3"><div class="stat-card stat-purple"><div class="stat-icon icon-purple">✅</div><div class="stat-number">13</div><div class="stat-label">Completed</div></div></div>
+      </div>
+      <!-- Add Donation Form -->
+      <div class="bg-white rounded-4 p-4 shadow-sm border mb-4">
+        <h5 class="fw-700 mb-4"><i class="bi bi-plus-circle text-success me-2"></i>Add New Food Donation</h5>
+        <div class="row g-3">
+          <div class="col-md-6"><label class="form-label">Food Name *</label><input class="form-control" id="donorFoodName" placeholder="e.g. Vegetable Biryani" value="Paneer Butter Masala"></div>
+          <div class="col-md-6"><label class="form-label">Category *</label><select class="form-select" id="donorCat"><option>Cooked Meals</option><option>Bakery Items</option><option>Sweets & Desserts</option></select></div>
+          <div class="col-md-4"><label class="form-label">Quantity *</label><input class="form-control" id="donorQty" placeholder="e.g. 10 kg / 50 packs" value="8 kg"></div>
+          <div class="col-md-4"><label class="form-label">Serves (people) *</label><input class="form-control" id="donorServes" type="number" value="40"></div>
+          <div class="col-md-4"><label class="form-label">Food Type *</label><select class="form-select" id="donorType"><option selected>Vegetarian</option><option>Non-Vegetarian</option></select></div>
+          <div class="col-md-6"><label class="form-label">Preparation Date & Time</label><input class="form-control" type="datetime-local" id="prepDt"></div>
+          <div class="col-md-6"><label class="form-label">Collection Deadline *</label><input class="form-control" type="datetime-local" id="deadlineDt"></div>
+          <div class="col-12"><label class="form-label">Pickup Address *</label><input class="form-control" id="donorCity" placeholder="Full address" value="Hotel Sangam, MG Road, Bagalkote"></div>
+          <div class="col-12"><label class="form-label">Description</label><textarea class="form-control" rows="2" placeholder="Brief description...">Leftover lunch — freshly prepared paneer curry with gravy. Keep covered. Best consumed within 3 hours.</textarea></div>
+          <div class="col-12 d-flex gap-2 pt-1">
+            <button class="btn btn-primary px-4" onclick="addDemoDonation()"><i class="bi bi-check-lg me-2"></i>Post Donation</button>
+          </div>
+        </div>
+      </div>
+      <!-- Recent Donations Table -->
+      <div class="bg-white rounded-4 shadow-sm border">
+        <div class="p-3 pb-0 d-flex justify-content-between align-items-center">
+          <h6 class="fw-700">Recent Donations</h6>
+          <a href="#" class="small text-primary" onclick="showPage('track');return false;">Track Latest</a>
+        </div>
+        <div class="table-responsive">
+          <table class="table table-hover mb-0">
+            <thead style="background:#f8fafc;font-size:.78rem;text-transform:uppercase;letter-spacing:.05em;color:var(--text-muted)">
+              <tr><th class="px-3">Food</th><th>Qty</th><th>City</th><th>Status</th><th>Deadline</th><th>Action</th></tr>
+            </thead>
+            <tbody id="donorRecentBody" style="font-size:.88rem">
+              <tr><td class="px-3 fw-600">Vegetable Biryani</td><td>15 kg</td><td>Bagalkote</td><td><span class="status-badge s-posted">Posted</span></td><td class="text-danger">8:00 PM</td><td><button class="btn btn-outline-secondary btn-sm" onclick="openTracking('Vegetable Biryani','15 kg','Hotel Sangam','Bagalkote','8:00 PM','posted','🍛')">Track</button></td></tr>
+              <tr><td class="px-3 fw-600">Assorted Sweets</td><td>5 kg</td><td>Bagalkote</td><td><span class="status-badge s-accepted">Accepted</span></td><td>10:00 PM</td><td><button class="btn btn-outline-secondary btn-sm" onclick="openTracking('Assorted Sweets','5 kg','Hotel Sangam','Bagalkote','10:00 PM','accepted','🍰')">View</button></td></tr>
+              <tr><td class="px-3 fw-600">Idli Platter</td><td>100 pcs</td><td>Bagalkote</td><td><span class="status-badge s-picked">Picked Up</span></td><td>Yesterday</td><td><button class="btn btn-outline-secondary btn-sm" onclick="openTracking('Idli Platter','100 pcs','Hotel Sangam','Bagalkote','Yesterday','picked_up','🫓')">View</button></td></tr>
+              <tr><td class="px-3 fw-600">Dal Khichdi</td><td>20 kg</td><td>Bagalkote</td><td><span class="status-badge s-completed">Completed</span></td><td>Nov 10</td><td><button class="btn btn-outline-secondary btn-sm" onclick="openTracking('Dal Khichdi','20 kg','Hotel Sangam','Bagalkote','Nov 10','completed','🍲')">View</button></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════
+     PAGE 4 — NGO DASHBOARD
+══════════════════════════════════════════ -->
+<div id="page-ngo" class="page">
+  <div class="dashboard-layout">
+    <div class="sidebar d-none d-lg-block">
+      <div class="sidebar-section-label">NGO Menu</div>
+      <a class="sidebar-nav-link active" href="#" onclick="showPage('ngo');return false;"><i class="bi bi-grid" style="width:20px;text-align:center"></i>Dashboard</a>
+      <a class="sidebar-nav-link" href="#" onclick="showPage('listings');return false;"><i class="bi bi-search" style="width:20px;text-align:center"></i>Browse Donations</a>
+      <a class="sidebar-nav-link" href="#" onclick="showPage('map');return false;"><i class="bi bi-map" style="width:20px;text-align:center"></i>Pickup Map</a>
+      <div class="sidebar-section-label mt-2">Account</div>
+      <a class="sidebar-nav-link text-danger" href="#" onclick="logoutUser();return false;"><i class="bi bi-box-arrow-left" style="width:20px;text-align:center"></i>Logout</a>
+    </div>
+    <div class="dashboard-main">
+      <h2 style="font-size:1.6rem;font-weight:800;letter-spacing:-.03em;margin-bottom:.2rem" id="ngoDashTitle">NGO Dashboard</h2>
+      <div class="text-muted small mb-4"><span id="ngoWelcomeName">Akshaya Foundation</span> · <span class="badge" style="background:rgba(22,163,74,.12);color:var(--primary)">Verified</span></div>
+      <div class="row g-4 mb-4">
+        <div class="col-6 col-lg-3"><div class="stat-card stat-blue"><div class="stat-icon icon-blue">📋</div><div class="stat-number">16</div><div class="stat-label">Total Requests</div></div></div>
+        <div class="col-6 col-lg-3"><div class="stat-card stat-orange"><div class="stat-icon icon-orange">⏳</div><div class="stat-number">4</div><div class="stat-label">In Progress</div></div></div>
+        <div class="col-6 col-lg-3"><div class="stat-card stat-green"><div class="stat-icon icon-green">✅</div><div class="stat-number">12</div><div class="stat-label">Completed</div></div></div>
+        <div class="col-6 col-lg-3"><div class="stat-card stat-purple"><div class="stat-icon icon-purple">🍽</div><div class="stat-number">480</div><div class="stat-label">Meals Served</div></div></div>
+      </div>
+      <!-- Available donations to browse -->
+      <div class="bg-white rounded-4 p-4 shadow-sm border mb-4">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h6 class="fw-700 mb-0">Available Nearby</h6>
+          <button class="btn btn-outline-primary btn-sm px-3" onclick="showPage('listings')">Browse All</button>
+        </div>
+        <div class="row g-3">
+          <div class="col-md-6">
+            <div class="border rounded-3 p-3 d-flex gap-3 align-items-start" style="background:#f8fafc">
+              <div style="width:50px;height:50px;background:#d1fae5;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:1.6rem;flex-shrink:0">🍛</div>
+              <div class="flex-1">
+                <div class="fw-700 small">Vegetable Biryani</div>
+                <div class="text-muted" style="font-size:.78rem">30 serves · MG Road · Expires 8 PM</div>
+                <button class="btn btn-primary btn-sm mt-2 px-3" onclick="acceptNearbyCard(this,'Vegetable Biryani','15 kg','Hotel Sangam','MG Road','Expires 8 PM','🍛')">Accept Pickup</button>
+              </div>
+            </div>
+          </div>
+          <div class="col-md-6">
+            <div class="border rounded-3 p-3 d-flex gap-3 align-items-start" style="background:#f8fafc">
+              <div style="width:50px;height:50px;background:#fde68a;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:1.6rem;flex-shrink:0">🎂</div>
+              <div class="flex-1">
+                <div class="fw-700 small">Birthday Cake Slices</div>
+                <div class="text-muted" style="font-size:.78rem">60 serves · Civil Lines · Expires 9 PM</div>
+                <button class="btn btn-primary btn-sm mt-2 px-3" onclick="acceptNearbyCard(this,'Birthday Cake Slices','3 kg','Priya Events','Civil Lines','Expires 9 PM','🎂')">Accept Pickup</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <!-- Active collections -->
+      <div class="bg-white rounded-4 shadow-sm border">
+        <div class="p-3 pb-0"><h6 class="fw-700">My Active Collections</h6></div>
+        <div class="table-responsive">
+          <table class="table table-hover mb-0">
+            <thead style="background:#f8fafc;font-size:.78rem;text-transform:uppercase;letter-spacing:.05em;color:var(--text-muted)">
+              <tr><th class="px-3">Food</th><th>Donor</th><th>Status</th><th>Update Status</th></tr>
+            </thead>
+            <tbody id="ngoCollectionsBody" style="font-size:.88rem">
+              <tr>
+                <td class="px-3 fw-600"><a href="#" class="text-dark text-decoration-none" onclick="openTracking('Chicken Curry','8 kg','Punjabi Dhaba','Station Rd','7:30 PM','accepted','🍗');return false;">Chicken Curry</a></td>
+                <td>Punjabi Dhaba</td>
+                <td><span class="status-badge s-accepted">Accepted</span></td>
+                <td>
+                  <div class="d-flex gap-2">
+                    <button class="btn btn-warning btn-sm px-3" onclick="advanceCollectionRow(this,'picked_up')">Mark Picked Up</button>
+                    <button class="btn btn-outline-secondary btn-sm" onclick="openTracking('Chicken Curry','8 kg','Punjabi Dhaba','Station Rd','7:30 PM','accepted','🍗')">Track</button>
+                  </div>
+                </td>
+              </tr>
+              <tr>
+                <td class="px-3 fw-600"><a href="#" class="text-dark text-decoration-none" onclick="openTracking('Fresh Bread','40 loaves','Golden Bakery','MG Road','Tomorrow 7 AM','picked_up','🍞');return false;">Fresh Bread</a></td>
+                <td>Golden Bakery</td>
+                <td><span class="status-badge s-picked">Picked Up</span></td>
+                <td>
+                  <div class="d-flex gap-2">
+                    <button class="btn btn-primary btn-sm px-3" onclick="advanceCollectionRow(this,'delivered')">Mark Delivered</button>
+                    <button class="btn btn-outline-secondary btn-sm" onclick="openTracking('Fresh Bread','40 loaves','Golden Bakery','MG Road','Tomorrow 7 AM','picked_up','🍞')">Track</button>
+                  </div>
+                </td>
+              </tr>
+              <tr>
+                <td class="px-3 fw-600">Dal Khichdi</td>
+                <td>Ramesh Kumar</td>
+                <td><span class="status-badge s-completed">Completed</span></td>
+                <td><span class="text-success fw-600 small">✓ All done</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════
+     PAGE 5 — DONATION TRACKING
+══════════════════════════════════════════ -->
+<div id="page-track" class="page" style="padding-top:70px;min-height:100vh;background:#f8fafc">
+  <div style="background:linear-gradient(135deg,#f0fdf4,#fff);border-bottom:1px solid var(--border);padding:2rem 0">
+    <div class="container">
+      <nav class="d-flex gap-1 small text-muted mb-2"><a href="#" id="trackBackLink" onclick="goToDashboard();return false;" style="color:var(--primary)">Dashboard</a><span class="mx-2">/</span><span>Donation Detail</span></nav>
+      <h1 id="trackTitle" style="font-size:1.8rem;font-weight:800;letter-spacing:-.03em">Vegetable Biryani</h1>
+      <div class="d-flex gap-2 mt-1 flex-wrap">
+        <span class="badge-veg" id="trackTypeBadge">🟢 Vegetarian</span>
+        <span class="status-badge s-accepted" id="trackStatusBadge">Accepted</span>
+      </div>
+    </div>
+  </div>
+  <div class="container py-4">
+    <!-- STATUS TRACKER -->
+    <div class="bg-white rounded-4 p-4 shadow-sm border mb-4">
+      <h6 class="fw-700 mb-3">Donation Progress</h6>
+      <div class="tracker" id="trackSteps">
+        <div class="tracker-step done" data-step="posted"><div class="tracker-dot">✓</div><div class="tracker-label">Posted</div></div>
+        <div class="tracker-step active" data-step="accepted"><div class="tracker-dot">🤝</div><div class="tracker-label">Accepted</div></div>
+        <div class="tracker-step" data-step="picked_up"><div class="tracker-dot">🚚</div><div class="tracker-label">Picked Up</div></div>
+        <div class="tracker-step" data-step="delivered"><div class="tracker-dot">📦</div><div class="tracker-label">Delivered</div></div>
+        <div class="tracker-step" data-step="completed"><div class="tracker-dot">✅</div><div class="tracker-label">Completed</div></div>
+      </div>
+    </div>
+    <div class="row g-4">
+      <div class="col-lg-8">
+        <!-- Food Details -->
+        <div class="bg-white rounded-4 p-4 shadow-sm border mb-4">
+          <div id="trackEmoji" style="height:200px;background:linear-gradient(135deg,#f0fdf4,#d1fae5);border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:5rem;margin-bottom:1.5rem">🍛</div>
+          <h5 class="fw-700 mb-3">Donation Details</h5>
+          <div class="row g-3">
+            <div class="col-sm-6"><div class="p-3 rounded-3" style="background:#f8fafc;border:1px solid var(--border)"><div class="text-muted small mb-1">Quantity</div><div class="fw-700" id="trackQty">15 kg</div></div></div>
+            <div class="col-sm-6"><div class="p-3 rounded-3" style="background:#f8fafc;border:1px solid var(--border)"><div class="text-muted small mb-1">Serves</div><div class="fw-700">~30 people</div></div></div>
+            <div class="col-sm-6"><div class="p-3 rounded-3" style="background:#f8fafc;border:1px solid var(--border)"><div class="text-muted small mb-1">Location</div><div class="fw-700" id="trackCity">Bagalkote</div></div></div>
+            <div class="col-sm-6"><div class="p-3 rounded-3" style="background:#f8fafc;border:1px solid var(--border)"><div class="text-muted small mb-1">Deadline</div><div class="fw-700 text-danger" id="trackDeadline">Today, 8:00 PM</div></div></div>
+            <div class="col-12"><div class="p-3 rounded-3" style="background:#f8fafc;border:1px solid var(--border)"><div class="text-muted small mb-1">Storage Info</div><div class="fw-700">Keep covered. Consume within 3 hours of preparation.</div></div></div>
+          </div>
+        </div>
+        <!-- Timeline -->
+        <div class="bg-white rounded-4 p-4 shadow-sm border">
+          <h6 class="fw-700 mb-4">Status History</h6>
+          <div id="trackTimeline" style="position:relative;padding-left:2.25rem">
+            <div style="position:absolute;left:9px;top:0;bottom:0;width:2px;background:var(--border);border-radius:2px"></div>
+            <div style="position:relative;margin-bottom:1.5rem">
+              <div style="position:absolute;left:-2.25rem;top:2px;width:20px;height:20px;border-radius:50%;background:var(--primary);color:#fff;display:flex;align-items:center;justify-content:center;font-size:.6rem;border:3px solid #fff;box-shadow:0 0 0 2px var(--primary)">✓</div>
+              <div style="background:#f8fafc;border:1px solid var(--border);border-radius:10px;padding:.9rem 1.1rem">
+                <div class="d-flex justify-content-between"><span class="status-badge s-accepted">Accepted</span><span class="text-muted small">Today 2:30 PM</span></div>
+                <div class="small mt-1 text-muted">Accepted by: Akshaya Foundation</div>
+              </div>
+            </div>
+            <div style="position:relative">
+              <div style="position:absolute;left:-2.25rem;top:2px;width:20px;height:20px;border-radius:50%;background:#fff;border:3px solid var(--primary);display:flex;align-items:center;justify-content:center;font-size:.7rem;color:var(--primary)">✓</div>
+              <div style="background:#f0fdf4;border:1px solid rgba(22,163,74,.2);border-radius:10px;padding:.9rem 1.1rem">
+                <div class="d-flex justify-content-between"><span class="status-badge s-posted">Posted</span><span class="text-muted small">Today 1:15 PM</span></div>
+                <div class="small mt-1 text-muted">Donation posted by: <span id="trackDonorInline">Hotel Sangam</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="col-lg-4">
+        <!-- NGO info -->
+        <div class="bg-white rounded-4 p-4 shadow-sm border mb-4">
+          <h6 class="fw-700 mb-3">Assigned Collector</h6>
+          <div class="d-flex align-items-center gap-3 mb-3">
+            <div style="width:52px;height:52px;border-radius:50%;background:linear-gradient(135deg,var(--primary),var(--accent));color:#fff;font-size:1.3rem;font-weight:800;display:flex;align-items:center;justify-content:center">A</div>
+            <div><div class="fw-700">Akshaya Foundation</div><div class="small text-muted">NGO · Bagalkote</div></div>
+          </div>
+          <div id="trackNgoControls">
+            <hr>
+            <div class="d-flex flex-column gap-2">
+              <div class="p-2 bg-light rounded-3 small"><strong>Update Status</strong></div>
+              <select class="form-select form-select-sm" id="trackNextSelect"><option value="picked_up">Mark as Picked Up</option><option value="delivered">Mark as Delivered</option><option value="completed">Mark as Completed</option></select>
+              <textarea class="form-control form-control-sm" id="trackNoteInput" rows="2" placeholder="Notes (optional)"></textarea>
+              <button class="btn btn-warning btn-sm" onclick="updateTrackedStatus()">Update Status</button>
+            </div>
+          </div>
+        </div>
+        <!-- Donor info -->
+        <div class="bg-white rounded-4 p-4 shadow-sm border">
+          <h6 class="fw-700 mb-3">Donor Info</h6>
+          <div class="d-flex align-items-center gap-3 mb-3">
+            <div style="width:52px;height:52px;border-radius:50%;background:linear-gradient(135deg,#0ea5e9,#6366f1);color:#fff;font-size:1.3rem;font-weight:800;display:flex;align-items:center;justify-content:center" id="trackDonorInitial">H</div>
+            <div><div class="fw-700" id="trackDonorName">Hotel Sangam</div><div class="small text-muted">Donor · Bagalkote</div></div>
+          </div>
+          <div class="small text-muted"><i class="bi bi-geo-alt me-2 text-success"></i>Bagalkote — 587101</div>
+          <div class="mt-2 p-2 rounded-3 small" style="background:rgba(22,163,74,.06);border:1px solid rgba(22,163,74,.15)">
+            <i class="bi bi-info-circle text-success me-1"></i>Contact details shared after acceptance.
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════
+     PAGE 7 — LOGIN / REGISTER
+══════════════════════════════════════════ -->
+<div id="page-login" class="page" style="padding-top:70px;min-height:100vh;background:linear-gradient(135deg,#f0fdf4,#fff,#fffbeb)">
+  <div class="container py-5">
+    <div class="row justify-content-center">
+      <div class="col-lg-10">
+        <div class="row g-0 shadow-lg" style="border-radius:24px;overflow:hidden;border:1px solid var(--border)">
+          <!-- Left: Form -->
+          <div class="col-md-6 bg-white p-5">
+            <!-- Toggle -->
+            <div class="d-flex gap-2 mb-4 p-1" style="background:#f8fafc;border-radius:12px;border:1px solid var(--border)">
+              <button id="tabLogin" class="btn btn-primary flex-1 py-2" onclick="toggleAuth('login')" style="border-radius:8px">Login</button>
+              <button id="tabReg" class="btn flex-1 py-2" style="border-radius:8px;background:transparent;border:none;color:var(--text-muted);font-weight:600" onclick="toggleAuth('register')">Register</button>
+            </div>
+            <!-- Login Form -->
+            <div id="loginForm">
+              <div id="authNotice" class="alert alert-success py-2 px-3 small mb-3" style="display:none"></div>
+              <h4 class="fw-800 mb-1">Welcome Back!</h4>
+              <p class="text-muted small mb-4">Sign in to your FoodShare account</p>
+              <div class="mb-3"><label class="form-label">Email Address</label><input class="form-control" id="loginEmail" type="email" placeholder="you@example.com"></div>
+              <div class="mb-4"><label class="form-label">Password</label><div class="position-relative"><input class="form-control" type="password" placeholder="••••••••" id="pwdInput"><button class="btn position-absolute end-0 top-50 translate-middle-y me-1" type="button" style="border:none;background:none" onclick="togglePwd()"><i class="bi bi-eye" id="eyeIcon"></i></button></div></div>
+              <button class="btn btn-primary w-100 py-2 mb-3" onclick="submitLogin()"><i class="bi bi-box-arrow-in-right me-2"></i>Sign In</button>
+              <p class="text-center text-muted small mt-3 mb-0">Don't have an account? <a href="#" class="text-primary fw-600" onclick="toggleAuth('register');return false;">Register here</a></p>
+            </div>
+            <!-- Register Form -->
+            <div id="registerForm" style="display:none">
+              <h4 class="fw-800 mb-1">Create Account</h4>
+              <p class="text-muted small mb-3">Choose your role to get started</p>
+              <!-- Role selector -->
+              <div class="d-flex gap-2 mb-3" id="previewRoleGroup">
+                <label class="flex-1 text-center border rounded-3 p-2" data-role="donor" style="cursor:pointer;border-color:var(--primary)!important;background:rgba(22,163,74,.06)" onclick="selectPreviewRole(this)"><input type="radio" name="role" value="donor" checked class="d-none"><div style="font-size:1.5rem">🍽</div><div class="fw-600 small">Donor</div></label>
+                <label class="flex-1 text-center border rounded-3 p-2" data-role="ngo" style="cursor:pointer" onclick="selectPreviewRole(this)"><input type="radio" name="role" value="ngo" class="d-none"><div style="font-size:1.5rem">🏢</div><div class="fw-600 small">NGO</div></label>
+                <label class="flex-1 text-center border rounded-3 p-2" data-role="volunteer" style="cursor:pointer" onclick="selectPreviewRole(this)"><input type="radio" name="role" value="volunteer" class="d-none"><div style="font-size:1.5rem">🤝</div><div class="fw-600 small">Volunteer</div></label>
+              </div>
+              <div class="mb-2"><input class="form-control" id="regName" placeholder="Full Name *"></div>
+              <div class="mb-2"><input class="form-control" id="regEmail" type="email" placeholder="Email Address *"></div>
+              <div class="mb-2"><input class="form-control" placeholder="Phone Number *"></div>
+              <div class="mb-2 row g-2"><div class="col-6"><input class="form-control" placeholder="City *"></div><div class="col-6"><input class="form-control" type="password" placeholder="Password *"></div></div>
+              <div class="mb-3"><input class="form-control" placeholder="Address"></div>
+              <button class="btn btn-primary w-100 py-2 mb-2" onclick="submitRegister()"><i class="bi bi-person-plus me-2"></i>Create Account</button>
+              <p class="text-center text-muted small mb-0">Already registered? <a href="#" class="text-primary fw-600" onclick="toggleAuth('login');return false;">Login</a></p>
+            </div>
+          </div>
+          <!-- Right: Decorative panel -->
+          <div class="col-md-6 d-none d-md-flex flex-column align-items-center justify-content-center p-5 text-white" style="background:linear-gradient(135deg,var(--primary),#059669,#047857)">
+            <div style="font-size:4rem;margin-bottom:1rem">🍱</div>
+            <h3 class="fw-800 text-center mb-2">Share Food.<br>Spread Hope.</h3>
+            <p class="text-center mb-4" style="opacity:.88;font-size:.95rem">Join 2,000+ donors, NGOs and volunteers making a difference in Karnataka every day.</p>
+            <div class="row g-3 w-100">
+              <div class="col-6"><div style="background:rgba(255,255,255,.12);border-radius:12px;padding:1rem;text-align:center"><div style="font-size:1.5rem;font-weight:900">12K+</div><div style="font-size:.78rem;opacity:.88">Meals Rescued</div></div></div>
+              <div class="col-6"><div style="background:rgba(255,255,255,.12);border-radius:12px;padding:1rem;text-align:center"><div style="font-size:1.5rem;font-weight:900">320+</div><div style="font-size:.78rem;opacity:.88">NGO Partners</div></div></div>
+              <div class="col-6"><div style="background:rgba(255,255,255,.12);border-radius:12px;padding:1rem;text-align:center"><div style="font-size:1.5rem;font-weight:900">1.8K</div><div style="font-size:.78rem;opacity:.88">Volunteers</div></div></div>
+              <div class="col-6"><div style="background:rgba(255,255,255,.12);border-radius:12px;padding:1rem;text-align:center"><div style="font-size:1.5rem;font-weight:900">98%</div><div style="font-size:.78rem;opacity:.88">Success Rate</div></div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Map Page (simple placeholder with OpenStreetMap iframe) -->
+<div id="page-map" class="page" style="padding-top:70px;min-height:100vh;background:#f8fafc">
+  <div style="background:linear-gradient(135deg,#f0fdf4,#fff);border-bottom:1px solid var(--border);padding:2rem 0">
+    <div class="container"><h1 style="font-size:1.8rem;font-weight:800;letter-spacing:-.03em">Donation Map</h1><p class="text-muted small">Browse food donations near you on the interactive map</p></div>
+  </div>
+  <div class="container py-4">
+    <div class="row g-4">
+      <div class="col-lg-8">
+        <div style="border-radius:20px;overflow:hidden;box-shadow:var(--shadow-lg);border:1px solid var(--border)">
+          <iframe src="https://www.openstreetmap.org/export/embed.html?bbox=75.6600%2C16.1600%2C75.7300%2C16.2100&layer=mapnik&marker=16.1848%2C75.6967" width="100%" height="480" style="border:none" title="Bagalkote Map"></iframe>
+        </div>
+      </div>
+      <div class="col-lg-4">
+        <div class="bg-white rounded-4 p-4 shadow-sm border h-100">
+          <h6 class="fw-700 mb-3">Nearby Donations</h6>
+          <div class="d-flex flex-column gap-3">
+            <div class="d-flex gap-3 p-3 rounded-3" style="background:#f0fdf4;border:1px solid rgba(22,163,74,.15);cursor:pointer" onclick="handleClaimDonation('Vegetable Biryani','15 kg','Hotel Sangam','MG Road','Expires 8 PM','🍛','Veg')">
+              <div style="width:40px;height:40px;background:#d1fae5;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:1.3rem;flex-shrink:0">🍛</div>
+              <div><div class="fw-700 small">Vegetable Biryani</div><div class="text-muted" style="font-size:.75rem">MG Road · 0.3 km · Expires 8 PM</div><span class="status-badge s-posted" style="font-size:.65rem;padding:.15rem .5rem">Available</span></div>
+            </div>
+            <div class="d-flex gap-3 p-3 rounded-3" style="background:#fffbeb;border:1px solid rgba(245,158,11,.15);cursor:pointer" onclick="handleClaimDonation('Birthday Cake Slices','3 kg','Priya Events','Civil Lines','Expires 9 PM','🎂','Veg')">
+              <div style="width:40px;height:40px;background:#fde68a;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:1.3rem;flex-shrink:0">🎂</div>
+              <div><div class="fw-700 small">Birthday Cake</div><div class="text-muted" style="font-size:.75rem">Civil Lines · 0.7 km · Expires 9 PM</div><span class="status-badge s-posted" style="font-size:.65rem;padding:.15rem .5rem">Available</span></div>
+            </div>
+            <div class="d-flex gap-3 p-3 rounded-3" style="background:#f0f9ff;border:1px solid rgba(14,165,233,.15);cursor:pointer" onclick="handleClaimDonation('Fresh Bread (40 loaves)','40 loaves','Golden Bakery','MG Road','Tomorrow 7 AM','🍞','Veg')">
+              <div style="width:40px;height:40px;background:#bae6fd;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:1.3rem;flex-shrink:0">🍞</div>
+              <div><div class="fw-700 small">Fresh Bread (40 loaves)</div><div class="text-muted" style="font-size:.75rem">MG Road · 0.5 km · Tomorrow 7 AM</div><span class="status-badge s-posted" style="font-size:.65rem;padding:.15rem .5rem">Available</span></div>
+            </div>
+          </div>
+          <button class="btn btn-primary w-100 mt-3" onclick="showPage('listings')">View All Donations</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+// ---- APPLICATION SESSION & NAVIGATION STATE ----
+const appState = {
+  role: null,        // null | 'donor' | 'ngo' | 'volunteer'
+  name: '',
+  pendingClaim: null,
+  trackedItem: null
+};
+
+function notify(msg){
+  document.querySelectorAll('.demo-toast').forEach(t=>t.remove());
+  const t=document.createElement('div');
+  t.className='demo-toast';
+  t.innerHTML='<i class="bi bi-check-circle-fill text-success"></i><span></span>';
+  t.querySelector('span').textContent=msg;
+  document.body.appendChild(t);
+  setTimeout(()=>t.remove(),3200);
+}
+
+function renderNavbarAuth(){
+  const box=document.getElementById('navAuthArea');
+  if(!box) return;
+  if(!appState.role){
+    box.innerHTML=`
+      <a class="btn btn-outline-primary btn-sm px-3" href="#" onclick="openAuth('login');return false;">Login</a>
+      <a class="btn btn-primary btn-sm px-3" href="#" onclick="openAuth('register');return false;">Register</a>`;
+    return;
+  }
+  const isDonor = appState.role === 'donor';
+  const primaryAction = isDonor
+    ? `<button class="btn btn-primary btn-sm px-3" onclick="showPage('donor')"><i class="bi bi-plus-lg me-1"></i>Donate Food</button>`
+    : `<button class="btn btn-primary btn-sm px-3" onclick="showPage('ngo')"><i class="bi bi-bag-check me-1"></i>My Collections</button>`;
+  const initial = (appState.name||'U')[0].toUpperCase();
+  box.innerHTML=`
+    ${primaryAction}
+    <div class="dropdown">
+      <button class="btn btn-outline-secondary btn-sm dropdown-toggle d-flex align-items-center gap-2" data-bs-toggle="dropdown">
+        <span class="rounded-circle bg-success text-white d-inline-flex align-items-center justify-content-center" style="width:22px;height:22px;font-size:.72rem;font-weight:700">${initial}</span>
+        <span>${appState.name.split(' ')[0]}</span>
+      </button>
+      <ul class="dropdown-menu dropdown-menu-end shadow border-0 mt-2">
+        <li><div class="dropdown-header"><div class="fw-700">${appState.name}</div><small class="text-muted text-uppercase">${appState.role}</small></div></li>
+        <li><hr class="dropdown-divider"></li>
+        <li><a class="dropdown-item" href="#" onclick="goToDashboard();return false;"><i class="bi bi-speedometer2 me-2 text-success"></i>My Dashboard</a></li>
+        <li><a class="dropdown-item" href="#" onclick="showPage('listings');return false;"><i class="bi bi-grid me-2 text-primary"></i>Browse Food</a></li>
+        <li><hr class="dropdown-divider"></li>
+        <li><a class="dropdown-item text-danger" href="#" onclick="logoutUser();return false;"><i class="bi bi-box-arrow-left me-2"></i>Logout</a></li>
+      </ul>
+    </div>`;
+}
+
+// ---- PAGE SWITCHING ----
+function showPage(name, anchor){
+  let targetPage = name;
+  if(name === 'register') targetPage = 'login';
+  // Guard authenticated pages
+  if((targetPage === 'donor' || targetPage === 'ngo') && !appState.role){
+    openAuth('login', null, `Please sign in to open your ${targetPage === 'donor' ? 'Donor' : 'NGO / Volunteer'} dashboard.`);
+    return;
+  }
+  const pageEl = document.getElementById('page-' + targetPage);
+  if(!pageEl) return;
+
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  pageEl.classList.add('active');
+
+  document.querySelectorAll('.nav-link[data-nav]').forEach(a => a.classList.remove('active'));
+  const navKey = anchor === '#how-it-works' ? 'how' : targetPage;
+  const activeNav = document.querySelector(`.nav-link[data-nav="${navKey}"]`);
+  if(activeNav) activeNav.classList.add('active');
+
+  if(name === 'register') toggleAuth('register');
+  else if(name === 'login') toggleAuth('login');
+
+  // Collapse mobile menu if open
+  const navCollapse = document.getElementById('mainNavCollapse');
+  if(navCollapse && navCollapse.classList.contains('show')){
+    bootstrap.Collapse.getOrCreateInstance(navCollapse).hide();
+  }
+
+  if(anchor){
+    setTimeout(() => {
+      const el = document.querySelector(anchor);
+      if(el) el.scrollIntoView({behavior:'smooth'});
+    }, 50);
+  } else {
+    window.scrollTo(0, 0);
+  }
+}
+
+function goToDashboard(){
+  if(!appState.role){ openAuth('login'); return; }
+  showPage(appState.role === 'donor' ? 'donor' : 'ngo');
+}
+
+function openAuth(mode, preselectRole, noticeText){
+  showPage('login');
+  toggleAuth(mode || 'login');
+  const noticeEl = document.getElementById('authNotice');
+  if(noticeEl){
+    if(noticeText){ noticeEl.textContent = noticeText; noticeEl.style.display = 'block'; }
+    else { noticeEl.style.display = 'none'; }
+  }
+  if(preselectRole){
+    const lbl = document.querySelector(`#previewRoleGroup label[data-role="${preselectRole}"]`);
+    if(lbl) selectPreviewRole(lbl);
+  }
+}
+
+function handleDonateAction(){
+  if(appState.role === 'donor'){
+    showPage('donor');
+    setTimeout(()=>document.getElementById('donorFoodName')?.focus(),100);
+  } else if(appState.role){
+    notify('Switch to a Donor account to post food donations.');
+  } else {
+    openAuth('register', 'donor');
+  }
+}
+
+function browseCategory(cat){
+  showPage('listings');
+  const sel = document.getElementById('filterCat');
+  if(sel) sel.value = cat || '';
+  filterListings();
+}
+
+function handleClaimDonation(title, qty, donor, city, deadline, emoji, foodType){
+  if(!appState.role){
+    appState.pendingClaim = {title, qty, donor, city, deadline, emoji, foodType};
+    openAuth('login', null, `Sign in as an NGO or Volunteer to accept "${title}".`);
+    return;
+  }
+  if(appState.role === 'donor'){
+    openTracking(title, qty, donor, city, deadline, 'posted', emoji, foodType);
+    return;
+  }
+  acceptAndTrack(title, qty, donor, city, deadline, emoji, foodType);
+}
+
+function acceptAndTrack(title, qty, donor, city, deadline, emoji, foodType){
+  const tbody = document.getElementById('ngoCollectionsBody');
+  if(tbody){
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td class="px-3 fw-600"></td><td></td><td><span class="status-badge s-accepted">Accepted</span></td><td><div class="d-flex gap-2"><button class="btn btn-warning btn-sm px-3" onclick="advanceCollectionRow(this,'picked_up')">Mark Picked Up</button><button class="btn btn-outline-secondary btn-sm">Track</button></div></td>`;
+    tr.children[0].textContent = title;
+    tr.children[1].textContent = donor;
+    tr.querySelector('.btn-outline-secondary').onclick = () => openTracking(title, qty, donor, city, deadline, 'accepted', emoji, foodType);
+    tbody.prepend(tr);
+  }
+  notify(`Accepted "${title}" from ${donor}!`);
+  openTracking(title, qty, donor, city, deadline, 'accepted', emoji, foodType);
+}
+
+function acceptNearbyCard(btn, title, qty, donor, city, deadline, emoji){
+  btn.disabled = true;
+  btn.textContent = 'Accepted ✓';
+  acceptAndTrack(title, qty, donor, city, deadline, emoji, 'Veg');
+}
+
+function advanceCollectionRow(btn, nextStatus){
+  const row = btn.closest('tr');
+  const badge = row.querySelector('.status-badge');
+  const map = {
+    picked_up: {cls:'s-picked', label:'Picked Up', next:'delivered', btnText:'Mark Delivered', btnCls:'btn-primary'},
+    delivered: {cls:'s-completed', label:'Delivered', next:'completed', btnText:'Mark Completed', btnCls:'btn-success'},
+    completed: {cls:'s-completed', label:'Completed', next:null}
+  };
+  const info = map[nextStatus];
+  if(!info) return;
+  badge.className = 'status-badge ' + info.cls;
+  badge.textContent = info.label;
+  if(info.next){
+    btn.className = `btn ${info.btnCls} btn-sm px-3`;
+    btn.textContent = info.btnText;
+    btn.onclick = () => advanceCollectionRow(btn, info.next);
+  } else {
+    btn.parentElement.innerHTML = '<span class="text-success fw-600 small">✓ All done</span>';
+  }
+  notify(`Updated status to ${info.label}`);
+}
+
+function submitLogin(){
+  const email = (document.getElementById('loginEmail')?.value || '').trim().toLowerCase();
+  if(!email){ notify('Please enter your email address.'); return; }
+  let role = 'donor', name = 'Hotel Sangam';
+  if(email.includes('ngo') || email.includes('akshaya')){ role = 'ngo'; name = 'Akshaya Foundation'; }
+  else if(email.includes('vol') || email.includes('suresh')){ role = 'volunteer'; name = 'Suresh Patil'; }
+  else if(appState.pendingClaim){ role = 'ngo'; name = 'Akshaya Foundation'; }
+  completeAuthSession(role, name);
+}
+
+function submitRegister(){
+  const name = (document.getElementById('regName')?.value || '').trim();
+  const checked = document.querySelector('#previewRoleGroup input[name="role"]:checked');
+  const role = checked ? checked.value : 'donor';
+  const defaultName = role === 'donor' ? 'Hotel Sangam' : role === 'ngo' ? 'Akshaya Foundation' : 'Suresh Patil';
+  completeAuthSession(role, name || defaultName);
+}
+
+function completeAuthSession(role, name){
+  appState.role = role;
+  appState.name = name;
+  renderNavbarAuth();
+  if(role === 'donor'){
+    const el = document.getElementById('donorWelcomeName');
+    if(el) el.textContent = name;
+  } else {
+    const titleEl = document.getElementById('ngoDashTitle');
+    const nameEl = document.getElementById('ngoWelcomeName');
+    if(titleEl) titleEl.textContent = role === 'volunteer' ? 'Volunteer Dashboard' : 'NGO Dashboard';
+    if(nameEl) nameEl.textContent = name;
+  }
+  notify(`Signed in as ${name} (${role.toUpperCase()})`);
+  if(appState.pendingClaim && role !== 'donor'){
+    const c = appState.pendingClaim;
+    appState.pendingClaim = null;
+    acceptAndTrack(c.title, c.qty, c.donor, c.city, c.deadline, c.emoji, c.foodType);
+    return;
+  }
+  appState.pendingClaim = null;
+  goToDashboard();
+}
+
+function logoutUser(){
+  appState.role = null;
+  appState.name = '';
+  appState.pendingClaim = null;
+  renderNavbarAuth();
+  notify('Logged out successfully.');
+  showPage('home');
+}
+
+function openTracking(title, qty, donor, city, deadline, status, emoji, foodType){
+  appState.trackedItem = {title, qty, donor, city, deadline, status: status || 'accepted', emoji: emoji || '🍛'};
+  document.getElementById('trackTitle').textContent = title;
+  document.getElementById('trackEmoji').textContent = emoji || '🍛';
+  document.getElementById('trackQty').textContent = qty;
+  document.getElementById('trackCity').textContent = city;
+  document.getElementById('trackDeadline').textContent = deadline;
+  document.getElementById('trackDonorName').textContent = donor;
+  document.getElementById('trackDonorInline').textContent = donor;
+  document.getElementById('trackDonorInitial').textContent = (donor||'D')[0].toUpperCase();
+  document.getElementById('trackTypeBadge').textContent = foodType === 'Non-Veg' ? '🔴 Non-Vegetarian' : '🟢 Vegetarian';
+  document.getElementById('trackBackLink').textContent = appState.role === 'donor' ? 'Donor Dashboard' : (appState.role ? 'NGO Dashboard' : 'Home');
+  document.getElementById('trackBackLink').onclick = () => { if(appState.role) goToDashboard(); else showPage('home'); return false; };
+
+  const ngoControls = document.getElementById('trackNgoControls');
+  if(ngoControls) ngoControls.style.display = (appState.role === 'ngo' || appState.role === 'volunteer') ? 'block' : 'none';
+
+  applyTrackerSteps(status || 'accepted');
+  showPage('track');
+}
+
+function applyTrackerSteps(status){
+  const order = ['posted','accepted','picked_up','delivered','completed'];
+  const idx = order.indexOf(status);
+  const badgeMap = {posted:['s-posted','Posted'],accepted:['s-accepted','Accepted'],picked_up:['s-picked','Picked Up'],delivered:['s-completed','Delivered'],completed:['s-completed','Completed']};
+  const b = badgeMap[status] || badgeMap.accepted;
+  const sb = document.getElementById('trackStatusBadge');
+  sb.className = 'status-badge ' + b[0];
+  sb.textContent = b[1];
+
+  document.querySelectorAll('#trackSteps .tracker-step').forEach((el,i)=>{
+    el.classList.remove('done','active');
+    if(i < idx) el.classList.add('done');
+    else if(i === idx) el.classList.add('active');
+  });
+}
+
+function updateTrackedStatus(){
+  const next = document.getElementById('trackNextSelect').value;
+  applyTrackerSteps(next);
+  notify('Donation status updated!');
+}
+
+// ---- AUTH TOGGLE & ROLE PICKER ----
+function toggleAuth(mode){
+  if(mode==='login'){
+    document.getElementById('loginForm').style.display='block';
+    document.getElementById('registerForm').style.display='none';
+    document.getElementById('tabLogin').classList.add('btn-primary');
+    document.getElementById('tabLogin').classList.remove('btn-outline-secondary');
+    document.getElementById('tabReg').style.cssText='border-radius:8px;background:transparent;border:none;color:var(--text-muted);font-weight:600';
+  }else{
+    document.getElementById('loginForm').style.display='none';
+    document.getElementById('registerForm').style.display='block';
+    document.getElementById('tabLogin').classList.remove('btn-primary');
+    document.getElementById('tabReg').style.cssText='border-radius:8px;background:linear-gradient(135deg,var(--primary),#059669);border:none;color:#fff;font-weight:600;box-shadow:0 4px 14px rgba(22,163,74,.35)';
+  }
+}
+function selectPreviewRole(labelEl){
+  document.querySelectorAll('#previewRoleGroup label').forEach(l=>{
+    l.style.borderColor='';
+    l.style.background='';
+    const r=l.querySelector('input[type="radio"]');
+    if(r) r.checked=false;
+  });
+  labelEl.style.borderColor='var(--primary)';
+  labelEl.style.background='rgba(22,163,74,.06)';
+  const r=labelEl.querySelector('input[type="radio"]');
+  if(r) r.checked=true;
+}
+function togglePwd(){
+  const i=document.getElementById('pwdInput'),e=document.getElementById('eyeIcon');
+  i.type=i.type==='password'?'text':'password';
+  e.className=i.type==='password'?'bi bi-eye':'bi bi-eye-slash';
+}
+
+// ---- BROWSE LISTINGS FILTER ----
+function filterListings(){
+  const q=(document.getElementById('filterSearch')?.value||'').toLowerCase().trim();
+  const city=(document.getElementById('filterCity')?.value||'').toLowerCase();
+  const cat=(document.getElementById('filterCat')?.value||'').toLowerCase();
+  let visible = 0;
+  document.querySelectorAll('#listingsGrid > div').forEach(card=>{
+    const txt=card.textContent.toLowerCase();
+    const ok=(!q||txt.includes(q)) && (!city||txt.includes(city)) && (!cat||txt.includes(cat));
+    card.style.display=ok?'':'none';
+    if(ok) visible++;
+  });
+  const empty=document.getElementById('listingsEmpty');
+  if(empty) empty.style.display=visible===0?'block':'none';
+}
+function resetListingsFilter(){
+  ['filterSearch','filterCity','filterCat'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
+  filterListings();
+}
+
+// ---- DEMO DONATION POST ----
+function addDemoDonation(){
+  const name=(document.getElementById('donorFoodName')?.value||'').trim();
+  const qty=(document.getElementById('donorQty')?.value||'').trim()||'1 portion';
+  if(!name){ notify('Please enter a food name.'); return; }
+  const tbody=document.getElementById('donorRecentBody');
+  const tr=document.createElement('tr');
+  tr.innerHTML=`<td class="px-3 fw-600"></td><td></td><td>Bagalkote</td><td><span class="status-badge s-posted">Posted</span></td><td class="text-danger">8:00 PM</td><td><button class="btn btn-outline-secondary btn-sm">Track</button></td>`;
+  tr.children[0].textContent=name;
+  tr.children[1].textContent=qty;
+  tr.querySelector('button').onclick=()=>openTracking(name,qty,appState.name||'Hotel Sangam','Bagalkote','8:00 PM','posted','🍛');
+  tbody.prepend(tr);
+  notify(`"${name}" posted and visible to NGOs!`);
+}
+
+// ---- INIT ----
+(function(){
+  renderNavbarAuth();
+  const pad=n=>String(n).padStart(2,'0');
+  const now=new Date();
+  const today=`${now.getFullYear()}-${pad(now.getMonth()+1)}-${pad(now.getDate())}`;
+  const prep=`${today}T${pad(now.getHours()-1<0?0:now.getHours()-1)}:00`;
+  const deadline=`${today}T20:00`;
+  const p=document.getElementById('prepDt'), d=document.getElementById('deadlineDt');
+  if(p) p.value=prep;
+  if(d) d.value=deadline;
+})();
+</script>
+</body>
+</html>

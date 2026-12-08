@@ -1,0 +1,509 @@
+{% extends "base.html" %}
+
+{% block title %}Edit Donation – {{ donation.food_name }} | FoodShare{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+
+  {# ── Breadcrumb ── #}
+  <nav aria-label="breadcrumb" class="mb-4">
+    <ol class="breadcrumb small">
+      <li class="breadcrumb-item">
+        <a href="{{ url_for('donor.dashboard') }}" class="text-decoration-none">
+          <i class="bi bi-house-door-fill me-1"></i>Dashboard
+        </a>
+      </li>
+      <li class="breadcrumb-item">
+        <a href="{{ url_for('donor.my_donations') }}" class="text-decoration-none">My Donations</a>
+      </li>
+      <li class="breadcrumb-item">
+        <a href="{{ url_for('donor.donation_detail', donation_id=donation.id) }}" class="text-decoration-none">
+          {{ donation.food_name | truncate(25) }}
+        </a>
+      </li>
+      <li class="breadcrumb-item active" aria-current="page">Edit</li>
+    </ol>
+  </nav>
+
+  {# ── Page Header ── #}
+  <div class="mb-4">
+    <h2 class="fw-bold mb-1">
+      <i class="bi bi-pencil-square text-primary me-2"></i>Edit Donation
+    </h2>
+    <p class="text-muted mb-0 small">
+      Update the details for <strong>{{ donation.food_name }}</strong>.
+      Only <span class="badge bg-info text-dark">Posted</span> donations can be edited.
+    </p>
+  </div>
+
+  {# ── Edit Form ── #}
+  <form method="POST"
+        action="{{ url_for('donor.edit_donation', donation_id=donation.id) }}"
+        enctype="multipart/form-data"
+        novalidate
+        id="editDonationForm">
+
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+    <div class="row g-4">
+
+      {# ═══════════ LEFT COLUMN – Food & Quantity ═══════════ #}
+      <div class="col-lg-8">
+
+        {# ── Basic Information ── #}
+        <div class="card shadow-sm border-0 mb-4">
+          <div class="card-header bg-white py-3 border-bottom">
+            <h6 class="fw-semibold mb-0">
+              <i class="bi bi-card-list text-primary me-2"></i>Basic Information
+            </h6>
+          </div>
+          <div class="card-body p-4">
+            <div class="row g-3">
+
+              {# Food Name #}
+              <div class="col-12">
+                <label for="food_name" class="form-label fw-semibold">
+                  Food Name <span class="text-danger">*</span>
+                </label>
+                <input type="text"
+                       class="form-control"
+                       id="food_name"
+                       name="food_name"
+                       value="{{ donation.food_name }}"
+                       placeholder="e.g. Biryani, Sandwiches, Fresh Vegetables"
+                       required maxlength="150">
+                <div class="invalid-feedback">Please enter the food name.</div>
+              </div>
+
+              {# Category #}
+              <div class="col-sm-6">
+                <label for="category" class="form-label fw-semibold">
+                  Category <span class="text-danger">*</span>
+                </label>
+                <select class="form-select" id="category" name="category" required>
+                  <option value="" disabled>Select a category</option>
+                  {% set categories = [
+                      ('cooked_food',    'Cooked Food'),
+                      ('raw_vegetables', 'Raw Vegetables'),
+                      ('fruits',         'Fruits'),
+                      ('bakery',         'Bakery & Bread'),
+                      ('dairy',          'Dairy Products'),
+                      ('packaged',       'Packaged Food'),
+                      ('beverages',      'Beverages'),
+                      ('grains',         'Grains & Pulses'),
+                      ('snacks',         'Snacks'),
+                      ('other',          'Other'),
+                  ] %}
+                  {% for val, lbl in categories %}
+                    <option value="{{ val }}"
+                      {{ 'selected' if donation.category == val else '' }}>
+                      {{ lbl }}
+                    </option>
+                  {% endfor %}
+                </select>
+                <div class="invalid-feedback">Please select a category.</div>
+              </div>
+
+              {# Vegetarian Toggle #}
+              <div class="col-sm-6 d-flex align-items-end">
+                <div class="w-100">
+                  <label class="form-label fw-semibold d-block">Food Type</label>
+                  <div class="d-flex gap-3">
+                    <div class="form-check form-check-inline">
+                      <input class="form-check-input" type="radio"
+                             name="is_vegetarian" id="isVeg" value="1"
+                             {{ 'checked' if donation.is_vegetarian else '' }}>
+                      <label class="form-check-label" for="isVeg">
+                        <span class="badge badge-veg">Veg</span>
+                      </label>
+                    </div>
+                    <div class="form-check form-check-inline">
+                      <input class="form-check-input" type="radio"
+                             name="is_vegetarian" id="isNonVeg" value="0"
+                             {{ 'checked' if not donation.is_vegetarian else '' }}>
+                      <label class="form-check-label" for="isNonVeg">
+                        <span class="badge badge-nonveg">Non-Veg</span>
+                      </label>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {# Description #}
+              <div class="col-12">
+                <label for="description" class="form-label fw-semibold">Description</label>
+                <textarea class="form-control"
+                          id="description"
+                          name="description"
+                          rows="3"
+                          maxlength="500"
+                          placeholder="Briefly describe the food, preparation date, allergens, etc.">{{ donation.description or '' }}</textarea>
+                <div class="form-text text-end">
+                  <span id="descCount">{{ (donation.description or '') | length }}</span>/500
+                </div>
+              </div>
+
+            </div>{# /row #}
+          </div>
+        </div>
+
+        {# ── Quantity & Serving ── #}
+        <div class="card shadow-sm border-0 mb-4">
+          <div class="card-header bg-white py-3 border-bottom">
+            <h6 class="fw-semibold mb-0">
+              <i class="bi bi-box-fill text-primary me-2"></i>Quantity & Serving
+            </h6>
+          </div>
+          <div class="card-body p-4">
+            <div class="row g-3">
+
+              {# Quantity #}
+              <div class="col-sm-4">
+                <label for="quantity" class="form-label fw-semibold">
+                  Quantity <span class="text-danger">*</span>
+                </label>
+                <input type="number"
+                       class="form-control"
+                       id="quantity"
+                       name="quantity"
+                       value="{{ donation.quantity }}"
+                       min="1" step="0.5"
+                       required>
+                <div class="invalid-feedback">Please enter a valid quantity.</div>
+              </div>
+
+              {# Unit #}
+              <div class="col-sm-4">
+                <label for="unit" class="form-label fw-semibold">
+                  Unit <span class="text-danger">*</span>
+                </label>
+                <select class="form-select" id="unit" name="unit" required>
+                  {% for u in ['kg', 'g', 'litre', 'ml', 'pieces', 'packets', 'boxes', 'servings'] %}
+                    <option value="{{ u }}" {{ 'selected' if donation.unit == u else '' }}>
+                      {{ u }}
+                    </option>
+                  {% endfor %}
+                </select>
+              </div>
+
+              {# Serves People #}
+              <div class="col-sm-4">
+                <label for="serves_people" class="form-label fw-semibold">
+                  Serves (people) <span class="text-danger">*</span>
+                </label>
+                <input type="number"
+                       class="form-control"
+                       id="serves_people"
+                       name="serves_people"
+                       value="{{ donation.serves_people }}"
+                       min="1" required>
+                <div class="invalid-feedback">Please enter the estimated serving count.</div>
+              </div>
+
+            </div>
+          </div>
+        </div>
+
+        {# ── Pickup & Schedule ── #}
+        <div class="card shadow-sm border-0 mb-4">
+          <div class="card-header bg-white py-3 border-bottom">
+            <h6 class="fw-semibold mb-0">
+              <i class="bi bi-geo-alt-fill text-primary me-2"></i>Pickup & Schedule
+            </h6>
+          </div>
+          <div class="card-body p-4">
+            <div class="row g-3">
+
+              {# Pickup Address #}
+              <div class="col-12">
+                <label for="pickup_address" class="form-label fw-semibold">
+                  Pickup Address <span class="text-danger">*</span>
+                </label>
+                <input type="text"
+                       class="form-control"
+                       id="pickup_address"
+                       name="pickup_address"
+                       value="{{ donation.pickup_address }}"
+                       placeholder="Full street address for pickup"
+                       required>
+                <div class="invalid-feedback">Please enter the pickup address.</div>
+              </div>
+
+              {# Pickup Instructions #}
+              <div class="col-12">
+                <label for="pickup_instructions" class="form-label fw-semibold">
+                  Pickup Instructions
+                </label>
+                <textarea class="form-control"
+                          id="pickup_instructions"
+                          name="pickup_instructions"
+                          rows="2"
+                          placeholder="E.g. Ring bell, ask for John, available at reception…">{{ donation.pickup_instructions or '' }}</textarea>
+              </div>
+
+              {# Contact Phone #}
+              <div class="col-sm-6">
+                <label for="contact_phone" class="form-label fw-semibold">Contact Phone</label>
+                <div class="input-group">
+                  <span class="input-group-text"><i class="bi bi-telephone-fill"></i></span>
+                  <input type="tel"
+                         class="form-control"
+                         id="contact_phone"
+                         name="contact_phone"
+                         value="{{ donation.contact_phone or '' }}"
+                         placeholder="+91 98765 43210">
+                </div>
+              </div>
+
+              {# Available From #}
+              <div class="col-sm-6">
+                <label for="available_from" class="form-label fw-semibold">
+                  Available From <span class="text-danger">*</span>
+                </label>
+                <input type="datetime-local"
+                       class="form-control"
+                       id="available_from"
+                       name="available_from"
+                       value="{{ donation.available_from.strftime('%Y-%m-%dT%H:%M') if donation.available_from else '' }}"
+                       required>
+              </div>
+
+              {# Expiry / Deadline #}
+              <div class="col-sm-6">
+                <label for="expiry_datetime" class="form-label fw-semibold">
+                  Expiry / Deadline <span class="text-danger">*</span>
+                </label>
+                <input type="datetime-local"
+                       class="form-control"
+                       id="expiry_datetime"
+                       name="expiry_datetime"
+                       value="{{ donation.expiry_datetime.strftime('%Y-%m-%dT%H:%M') if donation.expiry_datetime else '' }}"
+                       required>
+                <div class="form-text">After this time the donation will expire automatically.</div>
+              </div>
+
+            </div>
+          </div>
+        </div>
+
+        {# ── Map – Pin Pickup Location ── #}
+        <div class="card shadow-sm border-0 mb-4">
+          <div class="card-header bg-white py-3 border-bottom">
+            <h6 class="fw-semibold mb-0">
+              <i class="bi bi-map-fill text-primary me-2"></i>Pin Pickup Location
+              <small class="fw-normal text-muted ms-1">(optional)</small>
+            </h6>
+          </div>
+          <div class="card-body p-4">
+            <p class="text-muted small mb-3">
+              Click on the map to update the pickup location marker.
+            </p>
+            <div id="pickupMap" class="rounded-3 overflow-hidden mb-3"
+                 style="height:280px; border:1px solid #dee2e6;">
+            </div>
+            <div class="row g-2">
+              <div class="col-sm-6">
+                <label class="form-label small fw-semibold">Latitude</label>
+                <input type="number" step="any"
+                       class="form-control form-control-sm"
+                       id="latitude" name="latitude"
+                       value="{{ donation.latitude or '' }}"
+                       placeholder="e.g. 12.9716"
+                       readonly>
+              </div>
+              <div class="col-sm-6">
+                <label class="form-label small fw-semibold">Longitude</label>
+                <input type="number" step="any"
+                       class="form-control form-control-sm"
+                       id="longitude" name="longitude"
+                       value="{{ donation.longitude or '' }}"
+                       placeholder="e.g. 77.5946"
+                       readonly>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>{# /col-lg-8 #}
+
+      {# ═══════════ RIGHT COLUMN – Image & Submit ═══════════ #}
+      <div class="col-lg-4">
+
+        {# ── Food Image ── #}
+        <div class="card shadow-sm border-0 mb-4 sticky-lg-top" style="top:80px;">
+          <div class="card-header bg-white py-3 border-bottom">
+            <h6 class="fw-semibold mb-0">
+              <i class="bi bi-image-fill text-primary me-2"></i>Food Image
+            </h6>
+          </div>
+          <div class="card-body p-4">
+
+            {# Existing Image Preview #}
+            <div id="imagePreviewWrapper" class="mb-3 text-center">
+              {% if donation.image_url %}
+                <img id="imagePreview"
+                     src="{{ donation.image_url }}"
+                     alt="Current food image"
+                     class="img-fluid rounded-3 mb-2 shadow-sm"
+                     style="max-height:200px;object-fit:cover;width:100%;">
+                <p class="text-muted small mb-0">Current image — upload a new one to replace it.</p>
+              {% else %}
+                <div id="imagePlaceholder"
+                     class="d-flex flex-column align-items-center justify-content-center bg-light rounded-3 text-muted"
+                     style="height:160px;">
+                  <i class="bi bi-image display-4 opacity-50"></i>
+                  <p class="small mb-0 mt-2">No image uploaded</p>
+                </div>
+                <img id="imagePreview" src="#" alt="Preview"
+                     class="img-fluid rounded-3 mb-2 shadow-sm d-none"
+                     style="max-height:200px;object-fit:cover;width:100%;">
+              {% endif %}
+            </div>
+
+            {# Upload Input #}
+            <div class="mb-3">
+              <label for="image" class="form-label fw-semibold small">
+                Upload New Image
+              </label>
+              <input type="file"
+                     class="form-control form-control-sm"
+                     id="image"
+                     name="image"
+                     accept="image/jpeg,image/png,image/webp"
+                     aria-describedby="imageHelp">
+              <div id="imageHelp" class="form-text">
+                JPG, PNG or WebP · Max 5 MB
+              </div>
+            </div>
+
+            <hr class="my-3">
+
+            {# Submit / Cancel #}
+            <div class="d-grid gap-2">
+              <button type="submit" class="btn btn-primary btn-lg">
+                <i class="bi bi-check2-circle me-2"></i>Save Changes
+              </button>
+              <a href="{{ url_for('donor.my_donations') }}"
+                 class="btn btn-outline-secondary">
+                <i class="bi bi-x-circle me-1"></i>Cancel
+              </a>
+            </div>
+
+            <div class="alert alert-warning d-flex align-items-start gap-2 mt-3 py-2 small">
+              <i class="bi bi-exclamation-triangle-fill flex-shrink-0 mt-1"></i>
+              <span>Editing is only available for donations in <strong>Posted</strong> status.</span>
+            </div>
+
+          </div>
+        </div>
+
+      </div>{# /col-lg-4 #}
+    </div>{# /row #}
+
+  </form>
+
+</div>{# /container #}
+{% endblock %}
+
+{% block scripts %}
+{{ super() }}
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+
+  /* ── Image preview on file select ── */
+  const imageInput   = document.getElementById('image');
+  const imagePreview = document.getElementById('imagePreview');
+  const placeholder  = document.getElementById('imagePlaceholder');
+
+  if (imageInput) {
+    imageInput.addEventListener('change', function () {
+      const file = this.files[0];
+      if (!file) return;
+
+      if (file.size > 5 * 1024 * 1024) {
+        alert('File is too large. Maximum size is 5 MB.');
+        this.value = '';
+        return;
+      }
+
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        if (placeholder)  placeholder.classList.add('d-none');
+        imagePreview.src = e.target.result;
+        imagePreview.classList.remove('d-none');
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  /* ── Description character counter ── */
+  const descTextarea = document.getElementById('description');
+  const descCount    = document.getElementById('descCount');
+  if (descTextarea && descCount) {
+    descTextarea.addEventListener('input', function () {
+      descCount.textContent = this.value.length;
+    });
+  }
+
+  /* ── Leaflet Map ── */
+  if (typeof L !== 'undefined') {
+    const latInput = document.getElementById('latitude');
+    const lngInput = document.getElementById('longitude');
+
+    const initLat = parseFloat(latInput.value) || 20.5937;
+    const initLng = parseFloat(lngInput.value) || 78.9629;
+    const initZoom = (latInput.value && lngInput.value) ? 15 : 5;
+
+    const map = L.map('pickupMap', { scrollWheelZoom: false })
+                 .setView([initLat, initLng], initZoom);
+
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '© OpenStreetMap contributors'
+    }).addTo(map);
+
+    let marker = null;
+
+    /* Place existing marker if coordinates are stored */
+    {% if donation.latitude and donation.longitude %}
+    marker = L.marker([{{ donation.latitude }}, {{ donation.longitude }}], { draggable: true }).addTo(map);
+    marker.on('dragend', function (e) {
+      const pos = e.target.getLatLng();
+      latInput.value = pos.lat.toFixed(6);
+      lngInput.value = pos.lng.toFixed(6);
+    });
+    {% endif %}
+
+    /* Click to place / move marker */
+    map.on('click', function (e) {
+      const { lat, lng } = e.latlng;
+      latInput.value = lat.toFixed(6);
+      lngInput.value = lng.toFixed(6);
+
+      if (marker) {
+        marker.setLatLng([lat, lng]);
+      } else {
+        marker = L.marker([lat, lng], { draggable: true }).addTo(map);
+        marker.on('dragend', function (ev) {
+          const pos = ev.target.getLatLng();
+          latInput.value = pos.lat.toFixed(6);
+          lngInput.value = pos.lng.toFixed(6);
+        });
+      }
+    });
+  }
+
+  /* ── Bootstrap client-side validation ── */
+  const form = document.getElementById('editDonationForm');
+  if (form) {
+    form.addEventListener('submit', function (e) {
+      if (!form.checkValidity()) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+      form.classList.add('was-validated');
+    });
+  }
+
+});
+</script>
+{% endblock %}

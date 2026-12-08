@@ -1,0 +1,244 @@
+{% extends "base.html" %}
+
+{% block title %}Notifications – FoodShare{% endblock %}
+
+{% block content %}
+<div class="py-5" style="background: #f8fafc; min-height: 100vh;">
+  <div class="container">
+    <div class="row justify-content-center">
+      <div class="col-lg-8 col-xl-7">
+
+        {# ── Page Header ── #}
+        <div class="d-flex align-items-center justify-content-between mb-4">
+          <div>
+            <h4 class="fw-bold mb-1 text-dark">
+              <i class="bi bi-bell-fill me-2" style="color:#2563eb;"></i>Notifications
+              {% if unread_count is defined and unread_count > 0 %}
+                <span class="badge rounded-pill ms-1 align-middle"
+                      style="background:#2563eb;font-size:.7rem;vertical-align:middle;">
+                  {{ unread_count }}
+                </span>
+              {% endif %}
+            </h4>
+            <p class="text-muted small mb-0">
+              {% if notifications is defined and notifications.total is defined %}
+                {{ notifications.total }} notification{{ 's' if notifications.total != 1 }}
+                {% if unread_count is defined and unread_count > 0 %}
+                  &mdash; <span style="color:#2563eb;">{{ unread_count }} unread</span>
+                {% endif %}
+              {% else %}
+                All your updates in one place.
+              {% endif %}
+            </p>
+          </div>
+
+          {# Mark all read #}
+          {% if unread_count is defined and unread_count > 0 %}
+            <form method="post" action="{{ url_for('auth.mark_all_read') if 'auth.mark_all_read' in dir() else '#' }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() if csrf_token is defined else '' }}">
+              <button type="submit"
+                      class="btn btn-sm btn-outline-primary rounded-pill px-3">
+                <i class="bi bi-check2-all me-1"></i> Mark all read
+              </button>
+            </form>
+          {% endif %}
+        </div>
+
+        {# ── Notification List ── #}
+        {% if notifications is defined and notifications.items %}
+
+          <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
+
+            {% for notif in notifications.items %}
+              {# Determine icon and color by notification type #}
+              {% if notif.type == 'donation_received' %}
+                {% set icon = 'gift-fill' %}
+                {% set icon_bg = '#eff6ff' %}
+                {% set icon_color = '#2563eb' %}
+              {% elif notif.type == 'donation_accepted' %}
+                {% set icon = 'check-circle-fill' %}
+                {% set icon_bg = '#f0fdf4' %}
+                {% set icon_color = '#16a34a' %}
+              {% elif notif.type == 'pickup_scheduled' %}
+                {% set icon = 'truck' %}
+                {% set icon_bg = '#fffbeb' %}
+                {% set icon_color = '#f59e0b' %}
+              {% elif notif.type == 'delivery_complete' %}
+                {% set icon = 'bag-check-fill' %}
+                {% set icon_bg = '#f0fdf4' %}
+                {% set icon_color = '#16a34a' %}
+              {% elif notif.type == 'request_approved' %}
+                {% set icon = 'patch-check-fill' %}
+                {% set icon_bg = '#f0fdf4' %}
+                {% set icon_color = '#16a34a' %}
+              {% elif notif.type == 'request_rejected' %}
+                {% set icon = 'x-circle-fill' %}
+                {% set icon_bg = '#fef2f2' %}
+                {% set icon_color = '#dc2626' %}
+              {% elif notif.type == 'system' %}
+                {% set icon = 'info-circle-fill' %}
+                {% set icon_bg = '#f5f3ff' %}
+                {% set icon_color = '#7c3aed' %}
+              {% elif notif.type == 'reminder' %}
+                {% set icon = 'alarm-fill' %}
+                {% set icon_bg = '#fff7ed' %}
+                {% set icon_color = '#ea580c' %}
+              {% else %}
+                {% set icon = 'bell-fill' %}
+                {% set icon_bg = '#f1f5f9' %}
+                {% set icon_color = '#64748b' %}
+              {% endif %}
+
+              <div class="d-flex align-items-start gap-3 p-4 border-bottom
+                          {% if not notif.is_read %} notification-unread {% endif %}"
+                   style="{% if not notif.is_read %}background:#fafcff;{% else %}background:#fff;{% endif %}
+                          transition: background .2s;">
+
+                {# Icon #}
+                <div class="rounded-circle d-flex align-items-center justify-content-center flex-shrink-0 mt-1"
+                     style="width:42px;height:42px;background:{{ icon_bg }};">
+                  <i class="bi bi-{{ icon }}" style="color:{{ icon_color }};font-size:1.1rem;"></i>
+                </div>
+
+                {# Content #}
+                <div class="flex-grow-1 min-w-0">
+                  <div class="d-flex justify-content-between align-items-start gap-2 mb-1">
+                    <span class="fw-semibold text-dark" style="font-size:.92rem;">
+                      {{ notif.title }}
+                      {% if not notif.is_read %}
+                        <span class="badge rounded-pill ms-1"
+                              style="background:#2563eb;font-size:.65rem;vertical-align:middle;padding:2px 7px;">New</span>
+                      {% endif %}
+                    </span>
+                    <span class="text-muted flex-shrink-0" style="font-size:.78rem;white-space:nowrap;">
+                      <i class="bi bi-clock me-1"></i>
+                      {% if notif.created_at is defined %}
+                        {{ notif.created_at.strftime('%d %b, %I:%M %p') }}
+                      {% else %}
+                        Just now
+                      {% endif %}
+                    </span>
+                  </div>
+                  <p class="text-muted mb-0" style="font-size:.875rem;line-height:1.5;">{{ notif.message }}</p>
+
+                  {# Optional action link #}
+                  {% if notif.link %}
+                    <a href="{{ notif.link }}" class="small text-decoration-none fw-semibold mt-1 d-inline-block"
+                       style="color:#2563eb;">
+                      View details <i class="bi bi-arrow-right ms-1"></i>
+                    </a>
+                  {% endif %}
+                </div>
+
+                {# Mark read button #}
+                {% if not notif.is_read %}
+                  <form method="post"
+                        action="{{ url_for('auth.mark_read', notification_id=notif.id) if 'auth.mark_read' in dir() else '#' }}"
+                        class="flex-shrink-0">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() if csrf_token is defined else '' }}">
+                    <button type="submit"
+                            class="btn btn-sm btn-light rounded-circle border-0"
+                            title="Mark as read"
+                            style="width:28px;height:28px;padding:0;line-height:1;">
+                      <i class="bi bi-check2" style="font-size:.8rem;"></i>
+                    </button>
+                  </form>
+                {% else %}
+                  <div class="flex-shrink-0" style="width:28px;"></div>
+                {% endif %}
+
+              </div>
+            {% endfor %}
+
+          </div><!-- /card -->
+
+          {# ── Pagination ── #}
+          {% if notifications.pages > 1 %}
+            <nav class="mt-4" aria-label="Notifications pagination">
+              <ul class="pagination justify-content-center mb-0">
+
+                {# Previous #}
+                <li class="page-item {% if not notifications.has_prev %}disabled{% endif %}">
+                  <a class="page-link rounded-start-pill border-0 shadow-sm"
+                     href="{{ url_for('auth.notifications', page=notifications.prev_num) if notifications.has_prev else '#' }}"
+                     aria-label="Previous">
+                    <i class="bi bi-chevron-left"></i>
+                  </a>
+                </li>
+
+                {# Page numbers #}
+                {% for page_num in notifications.iter_pages(left_edge=1, right_edge=1, left_current=2, right_current=2) %}
+                  {% if page_num %}
+                    <li class="page-item {% if page_num == notifications.page %}active{% endif %}">
+                      <a class="page-link border-0 shadow-sm {% if page_num == notifications.page %}text-white{% endif %}"
+                         href="{{ url_for('auth.notifications', page=page_num) }}"
+                         style="{% if page_num == notifications.page %}background:#2563eb;{% endif %}">
+                        {{ page_num }}
+                      </a>
+                    </li>
+                  {% else %}
+                    <li class="page-item disabled">
+                      <span class="page-link border-0">…</span>
+                    </li>
+                  {% endif %}
+                {% endfor %}
+
+                {# Next #}
+                <li class="page-item {% if not notifications.has_next %}disabled{% endif %}">
+                  <a class="page-link rounded-end-pill border-0 shadow-sm"
+                     href="{{ url_for('auth.notifications', page=notifications.next_num) if notifications.has_next else '#' }}"
+                     aria-label="Next">
+                    <i class="bi bi-chevron-right"></i>
+                  </a>
+                </li>
+
+              </ul>
+            </nav>
+            <p class="text-center text-muted small mt-2">
+              Page {{ notifications.page }} of {{ notifications.pages }}
+            </p>
+          {% endif %}
+
+        {% else %}
+          {# ── Empty state ── #}
+          <div class="card border-0 shadow-sm rounded-4">
+            <div class="card-body text-center py-5 px-4">
+              <div class="rounded-circle d-flex align-items-center justify-content-center mx-auto mb-4"
+                   style="width:80px;height:80px;background:#f1f5f9;">
+                <i class="bi bi-bell-slash" style="font-size:2rem;color:#94a3b8;"></i>
+              </div>
+              <h5 class="fw-bold mb-2 text-dark">No notifications yet</h5>
+              <p class="text-muted mb-4" style="max-width:320px;margin:0 auto;">
+                You're all caught up! Notifications about your donations, deliveries,
+                and updates will appear here.
+              </p>
+              <a href="{{ url_for('main.index') }}"
+                 class="btn fw-semibold px-4 py-2 rounded-3 text-white"
+                 style="background:linear-gradient(135deg,#2563eb,#1d4ed8);border:none;">
+                <i class="bi bi-house me-2"></i> Back to Home
+              </a>
+            </div>
+          </div>
+        {% endif %}
+
+      </div><!-- /col -->
+    </div><!-- /row -->
+  </div><!-- /container -->
+</div>
+
+<style>
+  .notification-unread {
+    position: relative;
+  }
+  .notification-unread::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 3px;
+    background: #2563eb;
+    border-radius: 0 2px 2px 0;
+  }
+</style>
+{% endblock %}
