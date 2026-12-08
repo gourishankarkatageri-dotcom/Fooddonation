@@ -100,6 +100,9 @@ ADMIN_PASSWORD=CHANGE_ME_STRONG_ADMIN_PASSWORD
 FLASK_ENV=development
 FLASK_DEBUG=0
 SESSION_COOKIE_SECURE=False
+
+# Google Maps API — set up a browser key and restrict to your domains
+# GOOGLE_MAPS_API_KEY=YOUR_API_KEY
 ```
 
 ### 4b. Restrict `.env` File Permissions

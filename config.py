@@ -65,6 +65,9 @@ class Config:
     ADMIN_URL_PREFIX = _normalized_prefix('ADMIN_URL_PREFIX', '/portal-x9k4m2-ops')
     ADMIN_API_PREFIX = _normalized_prefix('ADMIN_API_PREFIX', '/internal-x9k4m2-api')
 
+    # Maps
+    GOOGLE_MAPS_API_KEY = os.environ.get('GOOGLE_MAPS_API_KEY', '').strip()
+
 
 def _resolve_dev_database_uri():
     """Use DATABASE_URL if configured with real credentials; otherwise fall back to free local SQLite."""
