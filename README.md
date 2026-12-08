@@ -28,6 +28,9 @@ A complete, professional full-stack web application that connects **food donors*
 - **Database:** MySQL 8.x (via PyMySQL)
 - **Frontend:** HTML5, CSS3, Bootstrap 5.3, Vanilla JavaScript
 - **Maps:** Leaflet.js + OpenStreetMap (no API key required)
+  - Live in-app map uses Leaflet.js + OpenStreetMap.
+  - Donation locations include keyless Google Maps links for opening coordinates directly in Google Maps.
+  - No Google Maps API key or billing project is required for this demo.
 - **Charts:** Chart.js 4.x
 - **Icons:** Bootstrap Icons
 - **Security:** Werkzeug password hashing, session management

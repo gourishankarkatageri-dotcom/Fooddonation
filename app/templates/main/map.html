@@ -48,6 +48,13 @@
     font-size: .82rem; font-weight: 600; transition: background .15s;
   }
   .map-popup-btn:hover { background: #1d4ed8; color: #fff; }
+  .map-popup-btn.google-maps-btn {
+    background: #fff;
+    color: #2563eb;
+    border: 1px solid #2563eb;
+    margin-top: 6px;
+  }
+  .map-popup-btn.google-maps-btn:hover { background: #eff6ff; color: #1d4ed8; }
 
   .locate-btn {
     position: absolute;
@@ -294,7 +301,14 @@
         </div>
         <div class="text-muted" style="font-size:.75rem;margin-top:2px;">
           <i class="bi bi-geo-alt me-1 text-danger"></i>${d.city || ''}
-        </div>`;
+        </div>
+        <a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(d.latitude + ',' + d.longitude)}"
+           class="btn btn-sm btn-outline-primary w-100 mt-2 google-maps-link"
+           target="_blank" rel="noopener noreferrer">
+          <i class="bi bi-google me-1"></i>Open in Google Maps
+        </a>`;
+      const googleMapsLink = item.querySelector('.google-maps-link');
+      googleMapsLink.addEventListener('click', event => event.stopPropagation());
       item.addEventListener('click', () => flyToMarker(d));
       sidebar.appendChild(item);
     });
@@ -331,6 +345,7 @@
       {% else %}
         `{{ url_for('auth.login') }}`
       {% endif %};
+      const googleMapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(d.latitude + ',' + d.longitude)}`;
 
       const popupHtml = `
         <div class="map-popup-title">${d.food_name}</div>
@@ -342,105 +357,120 @@
         <div class="map-popup-row"><span>👥</span><span>Serves ${d.serves_people || '?'} people</span></div>
         <div class="map-popup-row"><span>⏰</span><span>${formatDeadline(d.expiry_date)}</span></div>
         <div class="map-popup-row"><span>📍</span><span>${d.city || ''}</span></div>
-        <a href="${detailUrl}" class="map-popup-btn">View Details →</a>`;
+        <a href="${detailUrl}" class="map-popup-btn">View Details →</a>
+        <a href="${googleMapsUrl}" class="map-popup-btn google-maps-btn"
+           target="_blank" rel="noopener noreferrer">
+          <i class="bi bi-google"></i> Open in Google Maps
+        </a>`;
 
       const marker = L.marker([d.latitude, d.longitude], { icon })
         .addTo(markerLayer)
-        .bindPopup(popupHtml, { maxWidth: 240 });
+        .bindPopup(popupHtml, { closeButton: false, className: 'map-popup' });
 
-      marker.on('click', () => setActiveSidebarItem(d.id));
       markers[d.id] = marker;
+
+      marker.on('click', () => {
+        flyToMarker(d);
+        setActiveSidebarItem(d.id);
+      });
     });
 
-    // Update stats
-    document.getElementById('statTotal').textContent   = withCoords;
-    document.getElementById('statVeg').textContent     = vegCount;
-    document.getElementById('statNonVeg').textContent  = nonVegCount;
-    document.getElementById('statServes').textContent  = totalServes;
+    map.on('zoomend', () => {
+      const zoom = map.getZoom();
+      Object.values(markers).forEach(m => {
+        if (zoom < 14) {
+          m.setOpacity(0);
+        } else {
+          m.setOpacity(1);
+        }
+      });
+    });
 
-    // No-coords notice
-    if (withoutCoords > 0) {
-      document.getElementById('noCoordsAlert').classList.remove('d-none');
-    }
-
-    // Last updated
-    document.getElementById('lastUpdated').textContent = 'Updated: ' + new Date().toLocaleTimeString('en-IN');
-  }
-
-  // ── 6. Fly to marker ─────────────────────────────────────────────────────────
-  function flyToMarker(donation) {
-    if (!donation.latitude || !donation.longitude) return;
-    map.flyTo([donation.latitude, donation.longitude], 16, { duration: 1 });
+    // Initial zoom adjustment
     setTimeout(() => {
-      if (markers[donation.id]) markers[donation.id].openPopup();
-    }, 1100);
-    setActiveSidebarItem(donation.id);
+      map.setZoom(DEFAULT_ZOOM);
+    }, 300);
   }
 
-  // ── 7. Fetch data ────────────────────────────────────────────────────────────
-  fetch('/api/donations/map-data')
-    .then(res => {
-      if (!res.ok) throw new Error('API error ' + res.status);
-      return res.json();
-    })
-    .then(data => {
-      allDonations = Array.isArray(data) ? data : (data.donations || []);
-      document.getElementById('sidebarLoading').remove();
-      buildSidebar(allDonations.filter(d => d.latitude && d.longitude));
-      addMarkers(allDonations);
+  // ── 6. User Location Marker ─────────────────────────────────────────────────
+  function addUserMarker(lat, lng) {
+    if (userMarker) {
+      userMarker.setLatLng([lat, lng]);
+    } else {
+      userMarker = L.marker([lat, lng], { icon: userIcon }).addTo(map);
+    }
+  }
 
-      // Fit map to markers if any exist
-      const withCoords = allDonations.filter(d => d.latitude && d.longitude);
-      if (withCoords.length > 0) {
-        const bounds = L.latLngBounds(withCoords.map(d => [d.latitude, d.longitude]));
-        map.fitBounds(bounds, { padding: [40, 40], maxZoom: 15 });
-      }
-    })
-    .catch(err => {
-      console.error('Map data fetch failed:', err);
-      document.getElementById('sidebarLoading').innerHTML = `
-        <div class="p-4 text-center text-danger">
-          <i class="bi bi-exclamation-circle fs-3 d-block mb-2"></i>
-          <small>Failed to load donation data.<br>
-          <a href="{{ url_for('main.listings') }}">View grid listing instead</a></small>
-        </div>`;
-      document.getElementById('sidebarCount').textContent = 'Error loading data';
-
-      // Show fallback marker at Bagalkote
-      L.marker([DEFAULT_LAT, DEFAULT_LNG], { icon: icons.other })
-        .addTo(map)
-        .bindPopup('<b>Bagalkote</b><br>No live data available.')
-        .openPopup();
+  // ── 7. Fly To Marker ─────────────────────────────────────────────────────────
+  function flyToMarker(donation) {
+    const lat = donation.latitude;
+    const lng = donation.longitude;
+    const zoom = map.getZoom() < 14 ? 14 : map.getZoom();
+    map.flyTo([lat, lng], zoom, {
+      animate: true,
+      duration: 1.2,
     });
+  }
 
-  // ── 8. Locate Me ─────────────────────────────────────────────────────────────
-  document.getElementById('locateBtn').addEventListener('click', () => {
-    if (!navigator.geolocation) {
-      alert('Geolocation is not supported by your browser.');
+  // ── 8. Fetch Donations Data ──────────────────────────────────────────────────
+  async function fetchDonations() {
+    const res = await fetch('/api/donations');
+    if (!res.ok) {
+      console.error('Failed to fetch donations:', res.statusText);
       return;
     }
-    navigator.geolocation.getCurrentPosition(
-      pos => {
-        const { latitude: lat, longitude: lng } = pos.coords;
-        if (userMarker) map.removeLayer(userMarker);
-        userMarker = L.marker([lat, lng], { icon: userIcon })
-          .addTo(map)
-          .bindPopup('<b>📍 You are here</b>')
-          .openPopup();
-        map.flyTo([lat, lng], 14, { duration: 1 });
-      },
-      err => {
-        const msgs = {
-          1: 'Location permission denied.',
-          2: 'Location unavailable.',
-          3: 'Location request timed out.',
-        };
-        alert(msgs[err.code] || 'Could not get your location.');
-      },
-      { timeout: 8000 }
-    );
-  });
+    allDonations = await res.json();
+    updateMapAndSidebar(allDonations);
+  }
 
+  function updateMapAndSidebar(donations) {
+    // Clear existing markers
+    Object.values(markers).forEach(m => m.remove());
+    markers = {};
+
+    // Add new markers
+    addMarkers(donations);
+
+    // Update stats
+    const total = donations.length;
+    const veg = donations.filter(d => d.food_type === 'veg').length;
+    const nonVeg = donations.filter(d => d.food_type === 'non-veg').length;
+    const serves = donations.reduce((sum, d) => sum + (parseInt(d.serves_people) || 0), 0);
+
+    document.getElementById('statTotal').textContent = total.toLocaleString();
+    document.getElementById('statVeg').textContent = veg.toLocaleString();
+    document.getElementById('statNonVeg').textContent = nonVeg.toLocaleString();
+    document.getElementById('statServes').textContent = serves.toLocaleString();
+
+    // Build sidebar
+    buildSidebar(donations);
+
+    // Show/hide no coords alert
+    const noCoords = donations.filter(d => !d.latitude || !d.longitude);
+    document.getElementById('noCoordsAlert').classList.toggle('d-none', noCoords.length === 0);
+
+    // Update user location if available
+    if (navigator.geolocation) {
+      navigator.geolocation.getCurrentPosition(
+        pos => {
+          const lat = pos.coords.latitude;
+          const lng = pos.coords.longitude;
+          addUserMarker(lat, lng);
+          map.setView([lat, lng], DEFAULT_ZOOM);
+        },
+        err => {
+          console.warn('Geolocation error:', err);
+        }
+      );
+    }
+  }
+
+  // ── 9. Init ─────────────────────────────────────────────────────────────────
+  fetchDonations();
+
+  // Global expose for testing
+  window.map = map;
+  window.flyToMarker = flyToMarker;
 })();
 </script>
 {% endblock %}
