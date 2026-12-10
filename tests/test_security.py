@@ -286,6 +286,7 @@ class SecurityTestCase(unittest.TestCase):
         self.assertIn('tile.openstreetmap.org', map_html)
         self.assertIn('leaflet.js', map_html)
         self.assertIn('openstreetmap.org/copyright', map_html)
+        self.assertIn('sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=', map_html)
         self.assertNotIn('maps.googleapis.com/maps/api/js', map_html)
         self.assertNotIn('GOOGLE_MAPS_API_KEY', map_html)
 

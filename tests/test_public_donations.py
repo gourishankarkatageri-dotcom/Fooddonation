@@ -89,6 +89,10 @@ class PublicDonationTestCase(unittest.TestCase):
         self.assertIn(b'Browse available food', detail.data)
         self.assertIn(b'openstreetmap.org/directions', detail.data)
         self.assertIn(b'tile.openstreetmap.org', detail.data)
+        self.assertIn(
+            b'sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=',
+            detail.data,
+        )
 
     def test_expired_donation_is_not_publicly_viewable(self):
         donation_id = self.create_donation(datetime.utcnow() - timedelta(minutes=1))
