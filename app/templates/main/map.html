@@ -3,6 +3,8 @@
 {% block title %}Donation Map – FoodShare{% endblock %}
 
 {% block extra_css %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+      integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
 <style>
   #map {
     height: 500px;
@@ -50,13 +52,13 @@
     font-size: .82rem; font-weight: 600; transition: background .15s;
   }
   .map-popup-btn:hover { background: #1d4ed8; color: #fff; }
-  .map-popup-btn.google-maps-btn {
+  .map-popup-btn.osm-btn {
     background: #fff;
     color: #2563eb;
     border: 1px solid #2563eb;
     margin-top: 6px;
   }
-  .map-popup-btn.google-maps-btn:hover { background: #eff6ff; color: #1d4ed8; }
+  .map-popup-btn.osm-btn:hover { background: #eff6ff; color: #1d4ed8; }
 
   .locate-btn {
     position: absolute;
@@ -144,7 +146,7 @@
           <div class="map-loading" id="mapLoading" role="status">
             <div class="text-center text-muted">
               <span class="spinner-border spinner-border-sm text-primary me-2" aria-hidden="true"></span>
-              Loading Google Maps…
+              Loading the OpenStreetMap map…
             </div>
           </div>
           <!-- Locate Me Button (inside map container, positioned via CSS absolute) -->
@@ -220,31 +222,8 @@
 {% endblock %}
 
 {% block extra_js %}
-<script>
-(function () {
-  const errorEl = document.getElementById('mapError');
-  window.showGoogleMapError = function (message) {
-    document.getElementById('mapLoading').classList.add('d-none');
-    errorEl.textContent = message;
-    errorEl.classList.remove('d-none');
-    document.getElementById('mapContainer').setAttribute('aria-busy', 'false');
-  };
-  window.googleMapsKeyConfigured = {{ 'true' if config.GOOGLE_MAPS_API_KEY and 'CHANGE_ME' not in config.GOOGLE_MAPS_API_KEY and 'YOUR_' not in config.GOOGLE_MAPS_API_KEY else 'false' }};
-  window.googleMapsApiLoaded = false;
-  window.initGoogleMap = function () {
-    window.googleMapsApiLoaded = true;
-    window.dispatchEvent(new Event('google-maps-ready'));
-  };
-  window.gm_authFailure = function () {
-    window.showGoogleMapError('Google Maps rejected the API key. Check that Maps JavaScript API is enabled, billing is active, and this site is allowed by the key’s HTTP referrer restrictions.');
-  };
-})();
-</script>
-{% if config.GOOGLE_MAPS_API_KEY and 'CHANGE_ME' not in config.GOOGLE_MAPS_API_KEY and 'YOUR_' not in config.GOOGLE_MAPS_API_KEY %}
-<script async defer
-        src="https://maps.googleapis.com/maps/api/js?key={{ config.GOOGLE_MAPS_API_KEY | urlencode }}&callback=initGoogleMap&loading=async&language=en"
-        onerror="window.showGoogleMapError('Google Maps could not be loaded. Check your network connection and API key configuration.')"></script>
-{% endif %}
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+        integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV/XN2GqY=" crossorigin=""></script>
 <script>
 (function () {
   'use strict';
@@ -260,10 +239,11 @@
   let markers = new Map();
   let donations = [];
   let userMarker = null;
-  let infoWindow = null;
-
   function showError(message) {
-    window.showGoogleMapError(message);
+    loadingEl.classList.add('d-none');
+    errorEl.textContent = message;
+    errorEl.classList.remove('d-none');
+    mapContainer.setAttribute('aria-busy', 'false');
   }
 
   function escapeHtml(value) {
@@ -327,13 +307,13 @@
         <div class="text-muted" style="font-size:.75rem;margin-top:2px;">
           <i class="bi bi-geo-alt me-1 text-danger"></i>${escapeHtml(d.city || '')}
         </div>
-        <a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(d.latitude + ',' + d.longitude)}&hl=en"
-           class="btn btn-sm btn-outline-primary w-100 mt-2 google-maps-link"
+        <a href="https://www.openstreetmap.org/?mlat=${d.latitude}&mlon=${d.longitude}#map=16/${d.latitude}/${d.longitude}"
+           class="btn btn-sm btn-outline-primary w-100 mt-2 osm-link"
            target="_blank" rel="noopener noreferrer">
-          <i class="bi bi-google me-1"></i>Open in Google Maps
+          <i class="bi bi-map me-1"></i>OpenStreetMap
         </a>`;
-      const googleMapsLink = item.querySelector('.google-maps-link');
-      googleMapsLink.addEventListener('click', event => event.stopPropagation());
+      const osmLink = item.querySelector('.osm-link');
+      osmLink.addEventListener('click', event => event.stopPropagation());
       item.addEventListener('click', () => focusDonation(d));
       sidebar.appendChild(item);
     });
@@ -348,7 +328,7 @@
   }
 
   function showDonation(d, marker) {
-    const googleMapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(d.latitude + ',' + d.longitude)}&hl=en`;
+    const openStreetMapUrl = `https://www.openstreetmap.org/?mlat=${d.latitude}&mlon=${d.longitude}#map=16/${d.latitude}/${d.longitude}`;
     const content = `
       <div class="map-info">
         <div class="map-info-title">${escapeHtml(d.food_name)}</div>
@@ -358,30 +338,23 @@
         <div class="map-info-row"><strong>Serves:</strong> ${escapeHtml(d.serves_people || '?')} people</div>
         <div class="map-info-row"><strong>Location:</strong> ${escapeHtml(d.pickup_address || d.city || '')}</div>
         <div class="map-info-row"><strong>Deadline:</strong> ${escapeHtml(formatDeadline(d.expiry_date))}</div>
-        <a class="map-popup-btn" href="${googleMapsUrl}" target="_blank" rel="noopener noreferrer">Open in Google Maps</a>
+        <a class="map-popup-btn osm-btn" href="${openStreetMapUrl}" target="_blank" rel="noopener noreferrer">View on OpenStreetMap</a>
       </div>`;
-    infoWindow.setContent(content);
-    infoWindow.open({ map, anchor: marker });
+    marker.bindPopup(content).openPopup();
   }
 
   function addDonationMarkers() {
     donations.forEach(d => {
-      const marker = new google.maps.Marker({
-        map,
-        position: { lat: d.latitude, lng: d.longitude },
+      const marker = L.circleMarker([d.latitude, d.longitude], {
+        radius: 8,
+        color: '#ffffff',
+        weight: 2,
+        fillColor: markerColor(d.food_type),
+        fillOpacity: 1,
         title: d.food_name,
-        icon: {
-          path: google.maps.SymbolPath.CIRCLE,
-          fillColor: markerColor(d.food_type),
-          fillOpacity: 1,
-          strokeColor: '#ffffff',
-          strokeWeight: 2,
-          scale: 8,
-        },
-      });
-      marker.addListener('click', () => {
+      }).addTo(map);
+      marker.on('click', () => {
         focusDonation(d);
-        showDonation(d, marker);
       });
       markers.set(String(d.id), marker);
     });
@@ -390,27 +363,22 @@
   function focusDonation(d) {
     const marker = markers.get(String(d.id));
     if (!marker) return;
-    map.panTo(marker.getPosition());
+    map.panTo(marker.getLatLng());
     if (map.getZoom() < 14) map.setZoom(14);
     showDonation(d, marker);
     setActiveSidebarItem(d.id);
   }
 
   function addUserMarker(lat, lng) {
-    if (userMarker) userMarker.setMap(null);
-    userMarker = new google.maps.Marker({
-      map,
-      position: { lat, lng },
+    if (userMarker) map.removeLayer(userMarker);
+    userMarker = L.circleMarker([lat, lng], {
+      radius: 9,
+      color: '#ffffff',
+      weight: 2,
+      fillColor: '#f59e0b',
+      fillOpacity: 1,
       title: 'Your location',
-      icon: {
-        path: google.maps.SymbolPath.CIRCLE,
-        fillColor: '#f59e0b',
-        fillOpacity: 1,
-        strokeColor: '#ffffff',
-        strokeWeight: 2,
-        scale: 9,
-      },
-    });
+    }).addTo(map);
   }
 
   async function fetchDonations() {
@@ -447,33 +415,22 @@
   }
 
   function initializeMap() {
-    if (!window.google || !window.google.maps || map) return;
-    map = new google.maps.Map(document.getElementById('map'), {
-      center: { lat: DEFAULT_LAT, lng: DEFAULT_LNG },
-      zoom: DEFAULT_ZOOM,
-      mapTypeControl: true,
-      streetViewControl: false,
-      fullscreenControl: true,
-      gestureHandling: 'greedy',
-    });
+    if (typeof L === 'undefined' || map) return;
+    map = L.map('map', { scrollWheelZoom: false }).setView([DEFAULT_LAT, DEFAULT_LNG], DEFAULT_ZOOM);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>',
+    }).addTo(map);
     window.map = map;
-    infoWindow = new google.maps.InfoWindow();
     mapContainer.setAttribute('aria-busy', 'false');
     loadingEl.classList.add('d-none');
     fetchDonations();
   }
 
-  window.addEventListener('google-maps-ready', initializeMap);
-  if (!window.googleMapsKeyConfigured) {
-    showError('Google Maps is not configured. Set a real GOOGLE_MAPS_API_KEY in your .env file, enable Maps JavaScript API and billing in Google Cloud, then restart the Flask app.');
-  } else if (window.googleMapsApiLoaded || (window.google && window.google.maps)) {
-    initializeMap();
+  if (typeof L === 'undefined') {
+    showError('The map library could not be loaded. Check your internet connection and reload the page.');
   } else {
-    window.setTimeout(() => {
-      if (!map && !window.googleMapsApiLoaded && errorEl.classList.contains('d-none')) {
-        showError('Google Maps did not finish loading. Check your connection, API key, enabled Maps JavaScript API, billing, and HTTP referrer restrictions.');
-      }
-    }, 15000);
+    initializeMap();
   }
 
   document.getElementById('locateBtn').addEventListener('click', () => {

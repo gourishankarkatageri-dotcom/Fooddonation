@@ -4,7 +4,7 @@ A complete, professional full-stack web application that connects **food donors*
 
 **Developed by:** CSE Engineering Students — Community Project  
 **Institution:** Basaveshwar Engineering College, Bagalkote, Karnataka  
-**Tech Stack:** Python · Flask · MySQL · Bootstrap 5 · Google Maps JavaScript API · Chart.js
+**Tech Stack:** Python · Flask · MySQL · Bootstrap 5 · Leaflet · OpenStreetMap · Chart.js
 
 ---
 
@@ -15,7 +15,7 @@ A complete, professional full-stack web application that connects **food donors*
 | 🔐 Authentication | Register/login as Donor, NGO, Volunteer, or Admin |
 | 🍽 Donation Posting | Add food with image, quantity, deadline, map pin |
 | Public Donation Details | Shared responsive detail pages with pickup maps, directions, and coordination actions |
-| 🗺 Interactive Map | Browse active donation locations on Google Maps |
+| 🗺 Interactive Map | Browse active donation locations on OpenStreetMap |
 | 📦 Status Tracking | Posted → Accepted → Picked Up → Delivered → Completed |
 | 🔔 Notifications | In-app notifications for every status change |
 | 📊 Admin Dashboard | Charts, user management, platform statistics, and donation create/edit/delete |
@@ -28,11 +28,9 @@ A complete, professional full-stack web application that connects **food donors*
 - **Backend:** Python 3.10+, Flask 3.x, Flask-SQLAlchemy, Flask-Login, Flask-Migrate
 - **Database:** MySQL 8.x (via PyMySQL)
 - **Frontend:** HTML5, CSS3, Bootstrap 5.3, Vanilla JavaScript
-- **Maps:** Google Maps JavaScript API
-  - Configure `GOOGLE_MAPS_API_KEY` in `.env`.
-  - Enable Maps JavaScript API and billing in Google Cloud.
-  - Restrict the browser key to your website's HTTP referrers and the Maps JavaScript API.
-  - Donation markers also link to Google Maps directions/search.
+- **Maps:** Leaflet.js with OpenStreetMap tiles; no API key or billing account required.
+  - OpenStreetMap attribution is included on every map.
+  - Pickup directions open OpenStreetMap's routing service.
 - **Charts:** Chart.js 4.x
 - **Icons:** Bootstrap Icons
 - **Security:** Werkzeug password hashing, session management
@@ -103,9 +101,6 @@ FLASK_ENV=development
 FLASK_DEBUG=0
 SESSION_COOKIE_SECURE=False
 
-# Google Maps JavaScript API — enable billing and Maps JavaScript API;
-# restrict this browser key by HTTP referrer and API.
-GOOGLE_MAPS_API_KEY=YOUR_RESTRICTED_GOOGLE_MAPS_API_KEY
 ```
 
 ### 4b. Restrict `.env` File Permissions

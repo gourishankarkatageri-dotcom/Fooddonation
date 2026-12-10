@@ -67,6 +67,8 @@ class PublicDonationTestCase(unittest.TestCase):
                 collection_deadline=deadline or datetime.utcnow() + timedelta(days=1),
                 pickup_address='12 Main Road',
                 pickup_city='Bagalkote',
+                pickup_latitude=16.18,
+                pickup_longitude=75.69,
                 status='posted',
             )
             db.session.add(donation)
@@ -85,18 +87,20 @@ class PublicDonationTestCase(unittest.TestCase):
         self.assertIn(b'Fresh vegetable meals', detail.data)
         self.assertIn(b'Get directions', detail.data)
         self.assertIn(b'Browse available food', detail.data)
-        self.assertIn(b'hl=en', detail.data)
+        self.assertIn(b'openstreetmap.org/directions', detail.data)
+        self.assertIn(b'tile.openstreetmap.org', detail.data)
 
     def test_expired_donation_is_not_publicly_viewable(self):
         donation_id = self.create_donation(datetime.utcnow() - timedelta(minutes=1))
         response = self.client.get(f'/donations/{donation_id}')
         self.assertEqual(response.status_code, 404)
 
-    def test_google_maps_script_uses_english(self):
-        self.app.config['GOOGLE_MAPS_API_KEY'] = 'test-browser-key'
+    def test_map_page_uses_openstreetmap_without_api_key(self):
         response = self.client.get('/map')
         self.assertEqual(response.status_code, 200)
-        self.assertIn(b'language=en', response.data)
+        self.assertIn(b'tile.openstreetmap.org', response.data)
+        self.assertIn(b'leaflet.js', response.data)
+        self.assertNotIn(b'maps.googleapis.com', response.data)
 
     def test_admin_can_create_and_edit_donations(self):
         self.login_admin()

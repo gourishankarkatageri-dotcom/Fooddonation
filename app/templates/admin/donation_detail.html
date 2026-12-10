@@ -132,7 +132,7 @@
               <div class="small text-muted">Pickup Address</div>
               <div class="fw-semibold">{{ donation.pickup_address }}, {{ donation.pickup_city }}</div>
             </div>
-            {% if donation.pickup_latitude and donation.pickup_longitude %}
+            {% if donation.pickup_latitude is not none and donation.pickup_longitude is not none %}
             <div class="col-sm-6">
               <div class="small text-muted">Coordinates</div>
               <div class="fw-semibold">
@@ -141,9 +141,9 @@
             </div>
             <div class="col-sm-6">
               <a class="btn btn-sm btn-outline-primary"
-                 href="https://www.google.com/maps/search/?api=1&query={{ donation.pickup_latitude }},{{ donation.pickup_longitude }}&hl=en"
+                 href="https://www.openstreetmap.org/?mlat={{ donation.pickup_latitude }}&amp;mlon={{ donation.pickup_longitude }}#map=16/{{ donation.pickup_latitude }}/{{ donation.pickup_longitude }}"
                  target="_blank" rel="noopener noreferrer">
-                <i class="bi bi-geo-alt me-1"></i>Open in Google Maps
+                <i class="bi bi-geo-alt me-1"></i>View on OpenStreetMap
               </a>
             </div>
             {% endif %}

@@ -429,10 +429,10 @@
                   <div class="text-muted small">{{ donation.pickup_address }}</div>
                 </div>
               </div>
-              <a href="https://maps.google.com/?q={{ (donation.pickup_address ~ ', ' ~ donation.city) | urlencode }}&hl=en"
+              <a href="https://www.openstreetmap.org/search?query={{ (donation.pickup_address ~ ', ' ~ donation.city) | urlencode }}"
                  target="_blank" rel="noopener noreferrer"
                  class="btn btn-sm btn-outline-success w-100 mt-3">
-                <i class="bi bi-box-arrow-up-right me-1"></i>Open in Google Maps
+                <i class="bi bi-box-arrow-up-right me-1"></i>Search on OpenStreetMap
               </a>
             </div>
           {% endif %}

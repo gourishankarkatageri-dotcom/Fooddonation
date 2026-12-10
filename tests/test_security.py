@@ -281,17 +281,13 @@ class SecurityTestCase(unittest.TestCase):
         self.assertNotIn('Download Reports', admin_html)
         self.assertNotIn('Platform Settings', admin_html)
 
-    def test_map_uses_google_maps_and_reports_missing_key(self):
-        self.app.config['GOOGLE_MAPS_API_KEY'] = 'test-browser-key'
+    def test_map_uses_openstreetmap_without_an_api_key(self):
         map_html = self.client.get('/map').get_data(as_text=True)
-        self.assertIn('maps.googleapis.com/maps/api/js', map_html)
-        self.assertIn('callback=initGoogleMap', map_html)
-        self.assertIn('language=en', map_html)
-        self.assertNotIn('leaflet.js', map_html)
-
-        self.app.config['GOOGLE_MAPS_API_KEY'] = ''
-        missing_key_html = self.client.get('/map').get_data(as_text=True)
-        self.assertIn('Google Maps is not configured', missing_key_html)
+        self.assertIn('tile.openstreetmap.org', map_html)
+        self.assertIn('leaflet.js', map_html)
+        self.assertIn('openstreetmap.org/copyright', map_html)
+        self.assertNotIn('maps.googleapis.com/maps/api/js', map_html)
+        self.assertNotIn('GOOGLE_MAPS_API_KEY', map_html)
 
     def test_role_navigation_flows_and_preview_clean(self):
         from datetime import datetime, timedelta
