@@ -215,7 +215,7 @@
         integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV/XN2GqY=" crossorigin=""></script>
 {% if config.GOOGLE_MAPS_API_KEY %}
 <!-- Google Maps JavaScript API (key loaded from server environment) -->
-<script src="https://maps.googleapis.com/maps/api/js?key={{ config.GOOGLE_MAPS_API_KEY }}&loading=async" async defer></script>
+<script src="https://maps.googleapis.com/maps/api/js?key={{ config.GOOGLE_MAPS_API_KEY }}&loading=async&language=en" async defer></script>
 {% endif %}
 
 <script>
@@ -306,7 +306,7 @@
         <div class="text-muted" style="font-size:.75rem;margin-top:2px;">
           <i class="bi bi-geo-alt me-1 text-danger"></i>${d.city || ''}
         </div>
-        <a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(d.latitude + ',' + d.longitude)}"
+        <a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(d.latitude + ',' + d.longitude)}&hl=en"
            class="btn btn-sm btn-outline-primary w-100 mt-2 google-maps-link"
            target="_blank" rel="noopener noreferrer">
           <i class="bi bi-google me-1"></i>Open in Google Maps
@@ -349,7 +349,7 @@
       {% else %}
         `{{ url_for('auth.login') }}`
       {% endif %};
-      const googleMapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(d.latitude + ',' + d.longitude)}`;
+      const googleMapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(d.latitude + ',' + d.longitude)}&hl=en`;
 
       const popupHtml = `
         <div class="map-popup-title">${d.food_name}</div>

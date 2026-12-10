@@ -105,12 +105,14 @@
                   <select name="category" class="form-select form-select-sm">
                     <option value="">All Categories</option>
                     {% set categories = [
-                      ('cooked', 'Cooked Meal'),
-                      ('raw', 'Raw Ingredients'),
-                      ('packaged', 'Packaged Food'),
-                      ('bakery', 'Bakery / Sweets'),
+                      ('cooked_meal', 'Cooked Meal'),
+                      ('raw_ingredients', 'Raw Ingredients'),
+                      ('packaged_food', 'Packaged Food'),
+                      ('bakery', 'Bakery Items'),
                       ('dairy', 'Dairy Products'),
-                      ('fruits_veg', 'Fruits & Vegetables'),
+                      ('fruits_vegetables', 'Fruits & Vegetables'),
+                      ('beverages', 'Beverages'),
+                      ('snacks', 'Snacks'),
                       ('other', 'Other')
                     ] %}
                     {% for val, label in categories %}
@@ -136,14 +138,14 @@
                     </div>
                     <div class="form-check">
                       <input class="form-check-input" type="radio" name="food_type" id="typeVeg"
-                             value="veg" {% if request.args.get('food_type') == 'veg' %}checked{% endif %}>
+                             value="vegetarian" {% if request.args.get('food_type') == 'vegetarian' %}checked{% endif %}>
                       <label class="form-check-label small" for="typeVeg">
                         <span class="badge-veg me-1">🥦</span> Vegetarian
                       </label>
                     </div>
                     <div class="form-check">
                       <input class="form-check-input" type="radio" name="food_type" id="typeNonVeg"
-                             value="non-veg" {% if request.args.get('food_type') == 'non-veg' %}checked{% endif %}>
+                             value="non_vegetarian" {% if request.args.get('food_type') == 'non_vegetarian' %}checked{% endif %}>
                       <label class="form-check-label small" for="typeNonVeg">
                         <span class="badge-nonveg me-1">🍗</span> Non-Vegetarian
                       </label>
@@ -248,9 +250,9 @@
 
                 <!-- Food Type Badge (top-right ribbon) -->
                 <div class="position-absolute top-0 end-0 m-2 z-1">
-                  {% if donation.food_type == 'veg' %}
+                  {% if donation.food_type == 'vegetarian' %}
                     <span class="badge bg-success bg-opacity-90 text-white">🥦 Veg</span>
-                  {% elif donation.food_type == 'non-veg' %}
+                  {% elif donation.food_type == 'non_vegetarian' %}
                     <span class="badge bg-danger bg-opacity-90 text-white">🍗 Non-Veg</span>
                   {% elif donation.food_type == 'vegan' %}
                     <span class="badge bg-success bg-opacity-90 text-white">🌱 Vegan</span>
@@ -259,30 +261,29 @@
                   {% endif %}
                 </div>
 
-                <!-- Card Header (category color strip) -->
+                <!-- Card Header -->
                 <div class="donation-card-header">
-                  <div class="d-flex align-items-center gap-2">
-                    <span class="fs-2">
-                      {% if donation.category == 'cooked' %}🍲
-                      {% elif donation.category == 'raw' %}🥕
-                      {% elif donation.category == 'packaged' %}📦
-                      {% elif donation.category == 'bakery' %}🍞
-                      {% elif donation.category == 'dairy' %}🥛
-                      {% elif donation.category == 'fruits_veg' %}🍎
-                      {% else %}🥗{% endif %}
-                    </span>
-                    <div>
-                      <span class="badge bg-primary bg-opacity-15 text-primary fw-normal text-capitalize">
-                        {{ donation.category | replace('_', ' ') }}
-                      </span>
-                    </div>
-                  </div>
+                  {% if donation.food_image %}
+                    <img src="{{ url_for('static', filename='uploads/' ~ donation.food_image) }}"
+                         alt="{{ donation.food_name }} donation"
+                         loading="lazy"
+                         onerror="this.onerror=null;this.src='{{ url_for('static', filename='images/food-placeholder.svg') }}';">
+                  {% else %}
+                    <img src="{{ url_for('static', filename='images/food-placeholder.svg') }}"
+                         alt="Illustrated placeholder for {{ donation.food_name }} donation"
+                         loading="lazy">
+                  {% endif %}
+                  <span class="badge bg-white text-primary position-absolute bottom-0 start-0 m-3 text-capitalize">
+                    {{ donation.category_display }}
+                  </span>
                 </div>
 
                 <!-- Card Body -->
                 <div class="donation-card-body flex-grow-1 d-flex flex-column">
-                  <h5 class="fw-bold mb-1 text-dark" title="{{ donation.food_name }}">
-                    {{ donation.food_name | truncate(40) }}
+                  <h5 class="fw-bold mb-1" title="{{ donation.food_name }}">
+                    <a class="text-dark text-decoration-none" href="{{ url_for('main.donation_detail', donation_id=donation.id) }}">
+                      {{ donation.food_name | truncate(40) }}
+                    </a>
                   </h5>
 
                   {% if donation.description %}
@@ -296,7 +297,7 @@
                   <!-- Info Badges -->
                   <div class="d-flex flex-wrap gap-1 mb-2">
                     <span class="info-badge">
-                      <i class="bi bi-box-seam me-1"></i>{{ donation.quantity }} {{ donation.unit or 'units' }}
+                      <i class="bi bi-box-seam me-1"></i>{{ donation.quantity }}
                     </span>
                     <span class="info-badge">
                       <i class="bi bi-people me-1"></i>Serves {{ donation.serves_people }}
@@ -326,28 +327,10 @@
                       </span>
                     </div>
 
-                    <!-- Action Button -->
-                    {% if current_user.is_authenticated and current_user.role == 'ngo' %}
-                      <a href="{{ url_for('ngo.donation_detail', donation_id=donation.id) }}"
-                         class="btn btn-primary btn-sm">
-                        View <i class="bi bi-arrow-right ms-1"></i>
-                      </a>
-                    {% elif current_user.is_authenticated and current_user.role == 'volunteer' %}
-                      <a href="{{ url_for('volunteer.donation_detail', donation_id=donation.id) }}"
-                         class="btn btn-primary btn-sm">
-                        View <i class="bi bi-arrow-right ms-1"></i>
-                      </a>
-                    {% elif current_user.is_authenticated and current_user.role == 'donor' and donation.donor_id == current_user.id %}
-                      <a href="{{ url_for('donor.donation_detail', donation_id=donation.id) }}"
-                         class="btn btn-outline-secondary btn-sm">
-                        Manage
-                      </a>
-                    {% elif not current_user.is_authenticated %}
-                      <a href="{{ url_for('auth.login', next=request.url) }}"
-                         class="btn btn-outline-primary btn-sm">
-                        <i class="bi bi-lock me-1"></i>Login to Claim
-                      </a>
-                    {% endif %}
+                    <a href="{{ url_for('main.donation_detail', donation_id=donation.id) }}"
+                       class="btn btn-primary btn-sm">
+                      Details <i class="bi bi-arrow-right ms-1"></i>
+                    </a>
                   </div>
                 </div>
 
@@ -376,7 +359,7 @@
               <!-- Prev -->
               <li class="page-item {% if not donations.has_prev %}disabled{% endif %}">
                 <a class="page-link rounded-start-pill"
-                   href="{{ url_for('main.listings', page=donations.prev_num, q=request.args.get('q',''), city=request.args.get('city',''), category=request.args.get('category',''), food_type=request.args.get('food_type',''), sort=request.args.get('sort','')) if donations.has_prev else '#' }}"
+                   href="{{ url_for('main.listings', page=donations.prev_num, q=request.args.get('q',''), city=request.args.get('city',''), category=request.args.get('category',''), food_type=request.args.get('food_type',''), sort=sort) if donations.has_prev else '#' }}"
                    aria-label="Previous">
                   <i class="bi bi-chevron-left"></i>
                 </a>
@@ -387,7 +370,7 @@
                 {% if page_num %}
                   <li class="page-item {% if page_num == donations.page %}active{% endif %}">
                     <a class="page-link"
-                       href="{{ url_for('main.listings', page=page_num, q=request.args.get('q',''), city=request.args.get('city',''), category=request.args.get('category',''), food_type=request.args.get('food_type',''), sort=request.args.get('sort','')) }}">
+                       href="{{ url_for('main.listings', page=page_num, q=request.args.get('q',''), city=request.args.get('city',''), category=request.args.get('category',''), food_type=request.args.get('food_type',''), sort=sort) }}">
                       {{ page_num }}
                     </a>
                   </li>
@@ -399,7 +382,7 @@
               <!-- Next -->
               <li class="page-item {% if not donations.has_next %}disabled{% endif %}">
                 <a class="page-link rounded-end-pill"
-                   href="{{ url_for('main.listings', page=donations.next_num, q=request.args.get('q',''), city=request.args.get('city',''), category=request.args.get('category',''), food_type=request.args.get('food_type',''), sort=request.args.get('sort','')) if donations.has_next else '#' }}"
+                   href="{{ url_for('main.listings', page=donations.next_num, q=request.args.get('q',''), city=request.args.get('city',''), category=request.args.get('category',''), food_type=request.args.get('food_type',''), sort=sort) if donations.has_next else '#' }}"
                    aria-label="Next">
                   <i class="bi bi-chevron-right"></i>
                 </a>

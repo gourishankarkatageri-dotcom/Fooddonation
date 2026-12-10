@@ -3,12 +3,23 @@ from flask import Blueprint, abort, flash, redirect, render_template, request, u
 from flask_login import current_user
 from sqlalchemy import extract, func, or_
 from sqlalchemy.orm import aliased
+from math import isfinite
 
 from app import db
 from app.models import DonationTracking, FoodDonation, Notification, User
 from app.security import admin_required
+from app.routes.donor import save_food_image
 
 admin_bp = Blueprint('admin', __name__)
+
+DONATION_CATEGORIES = (
+    'cooked_meal', 'raw_ingredients', 'bakery', 'fruits_vegetables',
+    'dairy', 'packaged_food', 'beverages', 'snacks', 'other',
+)
+FOOD_TYPES = ('vegetarian', 'non_vegetarian', 'vegan')
+DONATION_STATUSES = (
+    'posted', 'accepted', 'picked_up', 'delivered', 'completed', 'expired', 'cancelled',
+)
 
 
 @admin_bp.before_request
@@ -226,6 +237,152 @@ def manage_donations():
     return render_template('admin/donations.html', donations=donations,
                            status_filter=status_filter, search=search,
                            city_filter=city_filter, collector_role=collector_role)
+
+
+def _read_donation_form():
+    values = {
+        'food_name': request.form.get('food_name', '').strip(),
+        'category': request.form.get('category', ''),
+        'description': request.form.get('description', '').strip(),
+        'quantity': request.form.get('quantity', '').strip(),
+        'serves_people': request.form.get('serves_people', type=int),
+        'food_type': request.form.get('food_type', ''),
+        'preparation_datetime': None,
+        'storage_info': request.form.get('storage_info', '').strip(),
+        'collection_deadline': None,
+        'pickup_address': request.form.get('pickup_address', '').strip(),
+        'pickup_city': request.form.get('pickup_city', '').strip(),
+        'pickup_latitude': None,
+        'pickup_longitude': None,
+        'status': request.form.get('status', 'posted'),
+        'donor_id': request.form.get('donor_id', type=int),
+    }
+    errors = []
+    if not values['food_name']:
+        errors.append('Food name is required.')
+    if values['category'] not in DONATION_CATEGORIES:
+        errors.append('Choose a valid food category.')
+    if not values['quantity']:
+        errors.append('Quantity is required.')
+    if not values['serves_people'] or values['serves_people'] < 1:
+        errors.append('Servings must be a positive whole number.')
+    if values['food_type'] not in FOOD_TYPES:
+        errors.append('Choose a valid food type.')
+    if not values['pickup_address'] or not values['pickup_city']:
+        errors.append('Pickup address and city are required.')
+    if values['status'] not in DONATION_STATUSES:
+        errors.append('Choose a valid donation status.')
+    if not User.query.filter_by(id=values['donor_id'], role='donor').first():
+        errors.append('Choose a valid donor account.')
+
+    for field in ('preparation_datetime', 'collection_deadline'):
+        raw_value = request.form.get(field, '')
+        try:
+            values[field] = datetime.fromisoformat(raw_value)
+        except ValueError:
+            errors.append(f'Enter a valid {field.replace("_", " ")}.')
+
+    for field in ('pickup_latitude', 'pickup_longitude'):
+        raw_value = request.form.get(field, '').strip()
+        if raw_value:
+            try:
+                values[field] = float(raw_value)
+            except ValueError:
+                errors.append(f'Enter a valid {field.replace("_", " ")}.')
+
+    latitude = values['pickup_latitude']
+    longitude = values['pickup_longitude']
+    if (latitude is None) != (longitude is None):
+        errors.append('Enter both coordinates or leave both empty.')
+    if latitude is not None and (not isfinite(latitude) or not -90 <= latitude <= 90):
+        errors.append('Latitude must be between -90 and 90.')
+    if longitude is not None and (not isfinite(longitude) or not -180 <= longitude <= 180):
+        errors.append('Longitude must be between -180 and 180.')
+
+    return values, errors
+
+
+def _donation_form_context(donation=None):
+    donors = User.query.filter_by(role='donor').order_by(User.full_name.asc()).all()
+    return {
+        'donation': donation,
+        'donors': donors,
+        'categories': DONATION_CATEGORIES,
+        'food_types': FOOD_TYPES,
+        'statuses': DONATION_STATUSES,
+        'form_data': request.form if request.method == 'POST' else {},
+    }
+
+
+@admin_bp.route('/donations/new', methods=['GET', 'POST'])
+@admin_required
+def create_donation():
+    if request.method == 'POST':
+        values, errors = _read_donation_form()
+        if errors:
+            for message in errors:
+                flash(message, 'danger')
+            return render_template('admin/donation_form.html', **_donation_form_context())
+
+        image_file = request.files.get('food_image')
+        image = save_food_image(image_file)
+        if image_file and image_file.filename and not image:
+            return render_template('admin/donation_form.html', **_donation_form_context())
+        donation = FoodDonation(**values, food_image=image)
+        db.session.add(donation)
+        db.session.flush()
+        db.session.add(DonationTracking(
+            donation_id=donation.id,
+            updated_by=current_user.id,
+            status=donation.status,
+            notes='Donation created by platform administrator.',
+        ))
+        db.session.commit()
+        flash(f'"{donation.food_name}" was added.', 'success')
+        return redirect(url_for('admin.donation_detail', donation_id=donation.id))
+
+    return render_template('admin/donation_form.html', **_donation_form_context())
+
+
+@admin_bp.route('/donation/<int:donation_id>/edit', methods=['GET', 'POST'])
+@admin_required
+def edit_donation(donation_id):
+    donation = FoodDonation.query.get_or_404(donation_id)
+    if request.method == 'POST':
+        values, errors = _read_donation_form()
+        if errors:
+            for message in errors:
+                flash(message, 'danger')
+            return render_template(
+                'admin/donation_form.html',
+                **_donation_form_context(donation),
+            )
+
+        previous_status = donation.status
+        for field, value in values.items():
+            setattr(donation, field, value)
+        image_file = request.files.get('food_image')
+        image = save_food_image(image_file)
+        if image_file and image_file.filename and not image:
+            return render_template(
+                'admin/donation_form.html',
+                **_donation_form_context(donation),
+            )
+        if image:
+            donation.food_image = image
+        donation.updated_at = datetime.utcnow()
+        if donation.status != previous_status:
+            db.session.add(DonationTracking(
+                donation_id=donation.id,
+                updated_by=current_user.id,
+                status=donation.status,
+                notes=f'Status changed to {donation.status_display} by platform administrator.',
+            ))
+        db.session.commit()
+        flash(f'"{donation.food_name}" was updated.', 'success')
+        return redirect(url_for('admin.donation_detail', donation_id=donation.id))
+
+    return render_template('admin/donation_form.html', **_donation_form_context(donation))
 
 
 @admin_bp.route('/donation/<int:donation_id>')

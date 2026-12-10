@@ -14,9 +14,14 @@
       <h1 class="section-title mb-0">Manage Donations</h1>
       <p class="section-subtitle mb-0">Review, filter, and moderate all food donation listings</p>
     </div>
-    <a href="{{ url_for('admin.dashboard') }}" class="btn btn-outline-secondary rounded-pill px-3">
-      <i class="bi bi-arrow-left me-1"></i>Back to Dashboard
-    </a>
+    <div class="d-flex gap-2">
+      <a href="{{ url_for('admin.dashboard') }}" class="btn btn-outline-secondary rounded-pill px-3">
+        <i class="bi bi-arrow-left me-1"></i>Back to Dashboard
+      </a>
+      <a href="{{ url_for('admin.create_donation') }}" class="btn btn-primary rounded-pill px-3">
+        <i class="bi bi-plus-lg me-1"></i>Add donation
+      </a>
+    </div>
   </div>
 
   {# ── Flash Messages ────────────────────────────────────────────── #}

@@ -14,10 +14,11 @@ A complete, professional full-stack web application that connects **food donors*
 |---------|-------------|
 | 🔐 Authentication | Register/login as Donor, NGO, Volunteer, or Admin |
 | 🍽 Donation Posting | Add food with image, quantity, deadline, map pin |
+| Public Donation Details | Shared responsive detail pages with pickup maps, directions, and coordination actions |
 | 🗺 Interactive Map | Browse all donations on an OpenStreetMap-powered map |
 | 📦 Status Tracking | Posted → Accepted → Picked Up → Delivered → Completed |
 | 🔔 Notifications | In-app notifications for every status change |
-| 📊 Admin Dashboard | Charts, user management, platform statistics |
+| 📊 Admin Dashboard | Charts, user management, platform statistics, and donation create/edit/delete |
 | 📱 Responsive | Works perfectly on mobile, tablet, and desktop |
 
 ---
@@ -178,22 +179,22 @@ food-donation-platform/
     ├── models.py             # SQLAlchemy models
     │
     ├── routes/
-    │   ├── main.py           # Homepage, listings, map, about, contact
+    │   ├── main.py           # Homepage, listings, public details, map, about, contact
     │   ├── auth.py           # Login, register, logout, profile, notifications
     │   ├── donor.py          # Donor dashboard and donation management
     │   ├── ngo.py            # NGO dashboard, browse, accept, update status
     │   ├── volunteer.py      # Volunteer dashboard, browse, pick up, deliver
-    │   ├── admin.py          # Admin dashboard, user/donation management
+    │   ├── admin.py          # Admin dashboard, user and donation CRUD
     │   └── api.py            # JSON API: map data, notifications, search
     │
     ├── templates/
     │   ├── base.html
-    │   ├── main/             # index, listings, map, about, contact
+    │   ├── main/             # index, listings, donation details, map, about, contact
     │   ├── auth/             # login, register, profile, notifications
     │   ├── donor/            # dashboard, add, edit, detail, my_donations
     │   ├── ngo/              # dashboard, browse, detail, my_collections
     │   ├── volunteer/        # dashboard, browse, detail, my_pickups
-    │   └── admin/            # dashboard, users, donations
+    │   └── admin/            # dashboard, users, donations, donation form
     │
     └── static/
         ├── css/style.css     # Custom styles

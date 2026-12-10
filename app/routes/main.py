@@ -1,9 +1,8 @@
-from flask import Blueprint, render_template, redirect, url_for
+from flask import Blueprint, render_template, redirect, url_for, request
 from flask_login import login_required, current_user
 from app.models import FoodDonation, User
 from app import db
 from datetime import datetime
-from sqlalchemy import func
 
 main_bp = Blueprint('main', __name__)
 
@@ -49,12 +48,12 @@ def contact():
 
 @main_bp.route('/listings')
 def listings():
-    page = 1
-    from flask import request
     page = request.args.get('page', 1, type=int)
     category = request.args.get('category', '')
     city = request.args.get('city', '')
     food_type = request.args.get('food_type', '')
+    search = request.args.get('q', '').strip()
+    sort = request.args.get('sort', 'newest')
 
     query = FoodDonation.query.filter(
         FoodDonation.status == 'posted',
@@ -67,8 +66,16 @@ def listings():
         query = query.filter(FoodDonation.pickup_city.ilike(f'%{city}%'))
     if food_type:
         query = query.filter(FoodDonation.food_type == food_type)
+    if search:
+        query = query.filter(FoodDonation.food_name.ilike(f'%{search}%'))
 
-    donations = query.order_by(FoodDonation.created_at.desc()).paginate(
+    ordering = {
+        'deadline': FoodDonation.collection_deadline.asc(),
+        'newest': FoodDonation.created_at.desc(),
+        'serves': FoodDonation.serves_people.desc(),
+    }
+
+    donations = query.order_by(ordering.get(sort, ordering['newest'])).paginate(
         page=page, per_page=12, error_out=False
     )
 
@@ -77,7 +84,19 @@ def listings():
                            category=category,
                            city=city,
                            food_type=food_type,
+                           search=search,
+                           sort=sort,
                            now=datetime.utcnow())
+
+
+@main_bp.route('/donations/<int:donation_id>')
+def donation_detail(donation_id):
+    donation = FoodDonation.query.filter(
+        FoodDonation.id == donation_id,
+        FoodDonation.status == 'posted',
+        FoodDonation.collection_deadline > datetime.utcnow(),
+    ).first_or_404()
+    return render_template('main/donation_detail.html', donation=donation)
 
 
 @main_bp.route('/map')

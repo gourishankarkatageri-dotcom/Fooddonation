@@ -1,0 +1,148 @@
+{% extends "base.html" %}
+
+{% block title %}{{ donation.food_name }} – FoodShare{% endblock %}
+
+{% block content %}
+<section class="bg-light border-bottom py-3">
+  <div class="container">
+    <nav aria-label="breadcrumb">
+      <ol class="breadcrumb mb-0 small">
+        <li class="breadcrumb-item"><a href="{{ url_for('main.index') }}">Home</a></li>
+        <li class="breadcrumb-item"><a href="{{ url_for('main.listings') }}">Browse Food</a></li>
+        <li class="breadcrumb-item active" aria-current="page">{{ donation.food_name | truncate(40) }}</li>
+      </ol>
+    </nav>
+  </div>
+</section>
+
+<section class="py-4 py-lg-5">
+  <div class="container">
+    <div class="row g-4 g-lg-5">
+      <div class="col-lg-7">
+        <div class="card border-0 shadow-sm overflow-hidden">
+          {% if donation.food_image %}
+            <img class="w-100" style="max-height:420px;object-fit:cover;"
+                 src="{{ url_for('static', filename='uploads/' ~ donation.food_image) }}"
+                 alt="{{ donation.food_name }} donation"
+                 onerror="this.onerror=null;this.src='{{ url_for('static', filename='images/food-placeholder.svg') }}';">
+          {% else %}
+            <img class="w-100" style="max-height:420px;object-fit:cover;"
+                 src="{{ url_for('static', filename='images/food-placeholder.svg') }}"
+                 alt="Illustrated placeholder for {{ donation.food_name }} donation">
+          {% endif %}
+          <div class="card-body p-4 p-md-5">
+            <div class="d-flex flex-wrap gap-2 mb-3">
+              <span class="badge bg-success-subtle text-success">{{ donation.food_type | replace('_', ' ') | title }}</span>
+              <span class="badge bg-primary-subtle text-primary">{{ donation.category_display }}</span>
+              <span class="badge bg-light text-dark border">Available</span>
+            </div>
+            <h1 class="h2 fw-bold mb-3">{{ donation.food_name }}</h1>
+            <p class="text-muted mb-4">{{ donation.description or 'The donor has not added a description.' }}</p>
+            <div class="row g-3">
+              <div class="col-sm-6">
+                <div class="rounded-3 bg-light p-3 h-100">
+                  <div class="text-muted small mb-1">Quantity</div>
+                  <div class="fw-semibold"><i class="bi bi-box-seam text-primary me-2"></i>{{ donation.quantity }}</div>
+                </div>
+              </div>
+              <div class="col-sm-6">
+                <div class="rounded-3 bg-light p-3 h-100">
+                  <div class="text-muted small mb-1">Estimated servings</div>
+                  <div class="fw-semibold"><i class="bi bi-people text-primary me-2"></i>{{ donation.serves_people }} people</div>
+                </div>
+              </div>
+              <div class="col-sm-6">
+                <div class="rounded-3 bg-light p-3 h-100">
+                  <div class="text-muted small mb-1">Prepared</div>
+                  <div class="fw-semibold"><i class="bi bi-calendar-check text-primary me-2"></i>{{ donation.preparation_datetime.strftime('%d %b %Y, %I:%M %p') }}</div>
+                </div>
+              </div>
+              <div class="col-sm-6">
+                <div class="rounded-3 bg-warning-subtle p-3 h-100">
+                  <div class="text-muted small mb-1">Pickup deadline</div>
+                  <div class="fw-semibold"><i class="bi bi-clock text-warning me-2"></i>{{ donation.collection_deadline.strftime('%d %b %Y, %I:%M %p') }}</div>
+                </div>
+              </div>
+              {% if donation.storage_info %}
+              <div class="col-12">
+                <div class="rounded-3 bg-light p-3">
+                  <div class="text-muted small mb-1">Storage and handling</div>
+                  <div>{{ donation.storage_info }}</div>
+                </div>
+              </div>
+              {% endif %}
+            </div>
+            <div class="border-top mt-4 pt-3 d-flex align-items-center gap-2">
+              <span class="user-avatar-sm bg-primary text-white">
+                {{ donation.donor.full_name[0].upper() if donation.donor and donation.donor.full_name else '?' }}
+              </span>
+              <div>
+                <div class="fw-semibold">{{ donation.donor.full_name if donation.donor else 'Community donor' }}</div>
+                <div class="small text-muted">FoodShare donor · {{ donation.created_at.strftime('%d %b %Y') }}</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <aside class="col-lg-5">
+        <div class="card border-0 shadow-sm mb-4">
+          <div class="card-body p-4">
+            <h2 class="h5 fw-bold mb-3"><i class="bi bi-geo-alt-fill text-danger me-2"></i>Pickup location</h2>
+            <p class="text-muted mb-3">{{ donation.pickup_address }}, {{ donation.pickup_city }}</p>
+            <div class="ratio ratio-4x3 rounded-3 overflow-hidden mb-3">
+              <iframe
+                title="Map showing the donation pickup location"
+                src="https://maps.google.com/maps?q={% if donation.pickup_latitude is not none and donation.pickup_longitude is not none %}{{ donation.pickup_latitude }},{{ donation.pickup_longitude }}{% else %}{{ (donation.pickup_address ~ ', ' ~ donation.pickup_city) | urlencode }}{% endif %}&output=embed&hl=en"
+                loading="lazy"
+                referrerpolicy="no-referrer-when-downgrade"
+                allowfullscreen></iframe>
+            </div>
+            <a class="btn btn-outline-primary w-100"
+               href="https://www.google.com/maps/dir/?api=1&destination={% if donation.pickup_latitude is not none and donation.pickup_longitude is not none %}{{ donation.pickup_latitude }},{{ donation.pickup_longitude }}{% else %}{{ (donation.pickup_address ~ ', ' ~ donation.pickup_city) | urlencode }}{% endif %}&hl=en"
+               target="_blank" rel="noopener noreferrer">
+              <i class="bi bi-sign-turn-right me-2"></i>Get directions
+            </a>
+          </div>
+        </div>
+
+        <div class="card border-0 shadow-sm mb-4">
+          <div class="card-body p-4">
+            <h2 class="h5 fw-bold mb-2">Help this food reach someone</h2>
+            <p class="text-muted small">NGOs and volunteers can coordinate pickup through FoodShare.</p>
+            {% if current_user.is_authenticated and current_user.role == 'ngo' %}
+              <form method="POST" action="{{ url_for('ngo.accept_donation', donation_id=donation.id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button class="btn btn-primary w-100" type="submit">Accept donation</button>
+              </form>
+            {% elif current_user.is_authenticated and current_user.role == 'volunteer' %}
+              <form method="POST" action="{{ url_for('volunteer.accept_donation', donation_id=donation.id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button class="btn btn-primary w-100" type="submit">Accept for pickup</button>
+              </form>
+            {% elif current_user.is_authenticated and current_user.role == 'donor' and donation.donor_id == current_user.id %}
+              <a class="btn btn-outline-primary w-100" href="{{ url_for('donor.donation_detail', donation_id=donation.id) }}">Manage your donation</a>
+            {% elif not current_user.is_authenticated %}
+              <a class="btn btn-primary w-100" href="{{ url_for('auth.login', next=url_for('main.donation_detail', donation_id=donation.id)) }}">Log in to coordinate pickup</a>
+            {% else %}
+              <a class="btn btn-outline-primary w-100" href="{{ url_for('main.about') }}">Learn how FoodShare works</a>
+            {% endif %}
+            <p class="small text-muted mt-3 mb-0">Accepting the donation notifies the donor. Contact details are not displayed on this public page.</p>
+          </div>
+        </div>
+
+        <div class="card border-0 bg-primary text-white shadow-sm">
+          <div class="card-body p-4">
+            <h2 class="h6 fw-bold">More ways to help</h2>
+            <div class="d-grid gap-2">
+              <a class="btn btn-light text-primary text-start" href="{{ url_for('main.listings') }}"><i class="bi bi-grid me-2"></i>Browse available food</a>
+              <a class="btn btn-outline-light text-start" href="{{ url_for('main.map_view') }}"><i class="bi bi-map me-2"></i>Explore the food map</a>
+              <a class="btn btn-outline-light text-start" href="{{ url_for('auth.register') }}"><i class="bi bi-person-plus me-2"></i>Join as an NGO or volunteer</a>
+            </div>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </div>
+</section>
+{% endblock %}

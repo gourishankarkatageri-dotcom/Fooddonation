@@ -1,0 +1,140 @@
+{% extends "base.html" %}
+
+{% block title %}{{ 'Edit' if donation else 'Add' }} Donation – FoodShare Admin{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+  <nav aria-label="breadcrumb" class="mb-3">
+    <ol class="breadcrumb small">
+      <li class="breadcrumb-item"><a href="{{ url_for('admin.dashboard') }}">Admin</a></li>
+      <li class="breadcrumb-item"><a href="{{ url_for('admin.manage_donations') }}">Manage donations</a></li>
+      <li class="breadcrumb-item active">{{ 'Edit donation' if donation else 'Add donation' }}</li>
+    </ol>
+  </nav>
+  <div class="mb-4">
+    <h1 class="h2 fw-bold mb-1">{{ 'Edit donation' if donation else 'Add a donation' }}</h1>
+    <p class="text-muted mb-0">Manage the listing, pickup details, image, and availability.</p>
+  </div>
+
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% for category, message in messages %}
+      <div class="alert alert-{{ 'danger' if category in ['error', 'danger'] else category }}" role="alert">{{ message }}</div>
+    {% endfor %}
+  {% endwith %}
+
+  <form method="post" enctype="multipart/form-data" class="card border-0 shadow-sm">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="card-body p-4">
+      <h2 class="h5 fw-bold mb-3">Food information</h2>
+      <div class="row g-3">
+        <div class="col-md-6">
+          <label for="food_name" class="form-label">Food name <span class="text-danger">*</span></label>
+          <input id="food_name" name="food_name" class="form-control" required maxlength="200"
+                 value="{{ form_data.get('food_name', donation.food_name if donation else '') }}">
+        </div>
+        <div class="col-md-3">
+          <label for="category" class="form-label">Category <span class="text-danger">*</span></label>
+          {% set selected_category = form_data.get('category', donation.category if donation else '') %}
+          <select id="category" name="category" class="form-select" required>
+            <option value="">Choose category</option>
+            {% for category in categories %}
+            <option value="{{ category }}" {% if selected_category == category %}selected{% endif %}>{{ category | replace('_', ' ') | title }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-md-3">
+          <label for="food_type" class="form-label">Food type <span class="text-danger">*</span></label>
+          {% set selected_food_type = form_data.get('food_type', donation.food_type if donation else '') %}
+          <select id="food_type" name="food_type" class="form-select" required>
+            <option value="">Choose type</option>
+            {% for food_type in food_types %}
+            <option value="{{ food_type }}" {% if selected_food_type == food_type %}selected{% endif %}>{{ food_type | replace('_', ' ') | title }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-md-8">
+          <label for="description" class="form-label">Description</label>
+          <textarea id="description" name="description" class="form-control" rows="3">{{ form_data.get('description', donation.description if donation and donation.description else '') }}</textarea>
+        </div>
+        <div class="col-md-4">
+          <label for="storage_info" class="form-label">Storage and handling</label>
+          <textarea id="storage_info" name="storage_info" class="form-control" rows="3">{{ form_data.get('storage_info', donation.storage_info if donation and donation.storage_info else '') }}</textarea>
+        </div>
+        <div class="col-md-4">
+          <label for="quantity" class="form-label">Quantity <span class="text-danger">*</span></label>
+          <input id="quantity" name="quantity" class="form-control" required maxlength="100"
+                 value="{{ form_data.get('quantity', donation.quantity if donation else '') }}">
+        </div>
+        <div class="col-md-4">
+          <label for="serves_people" class="form-label">Estimated servings <span class="text-danger">*</span></label>
+          <input id="serves_people" name="serves_people" type="number" min="1" class="form-control" required
+                 value="{{ form_data.get('serves_people', donation.serves_people if donation else '') }}">
+        </div>
+        <div class="col-md-4">
+          <label for="donor_id" class="form-label">Donor <span class="text-danger">*</span></label>
+          {% set selected_donor = form_data.get('donor_id', donation.donor_id if donation else '') | string %}
+          <select id="donor_id" name="donor_id" class="form-select" required>
+            <option value="">Choose donor</option>
+            {% for donor in donors %}
+            <option value="{{ donor.id }}" {% if selected_donor == donor.id | string %}selected{% endif %}>{{ donor.full_name }} · {{ donor.email }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-md-6">
+          <label for="preparation_datetime" class="form-label">Prepared at <span class="text-danger">*</span></label>
+          <input id="preparation_datetime" name="preparation_datetime" type="datetime-local" class="form-control" required
+                 value="{{ form_data.get('preparation_datetime', donation.preparation_datetime.strftime('%Y-%m-%dT%H:%M') if donation else '') }}">
+        </div>
+        <div class="col-md-6">
+          <label for="collection_deadline" class="form-label">Pickup deadline <span class="text-danger">*</span></label>
+          <input id="collection_deadline" name="collection_deadline" type="datetime-local" class="form-control" required
+                 value="{{ form_data.get('collection_deadline', donation.collection_deadline.strftime('%Y-%m-%dT%H:%M') if donation else '') }}">
+        </div>
+        <div class="col-md-6">
+          <label for="food_image" class="form-label">Food image</label>
+          <input id="food_image" name="food_image" type="file" accept=".png,.jpg,.jpeg,.gif,.webp" class="form-control">
+          {% if donation and donation.food_image %}<div class="form-text">Current image: {{ donation.food_image }}</div>{% endif %}
+        </div>
+        <div class="col-md-6">
+          <label for="status" class="form-label">Status</label>
+          {% set selected_status = form_data.get('status', donation.status if donation else 'posted') %}
+          <select id="status" name="status" class="form-select">
+            {% for status in statuses %}
+            <option value="{{ status }}" {% if selected_status == status %}selected{% endif %}>{{ status | replace('_', ' ') | title }}</option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+
+      <hr class="my-4">
+      <h2 class="h5 fw-bold mb-3">Pickup location</h2>
+      <div class="row g-3">
+        <div class="col-md-8">
+          <label for="pickup_address" class="form-label">Address <span class="text-danger">*</span></label>
+          <input id="pickup_address" name="pickup_address" class="form-control" required
+                 value="{{ form_data.get('pickup_address', donation.pickup_address if donation else '') }}">
+        </div>
+        <div class="col-md-4">
+          <label for="pickup_city" class="form-label">City <span class="text-danger">*</span></label>
+          <input id="pickup_city" name="pickup_city" class="form-control" required maxlength="100"
+                 value="{{ form_data.get('pickup_city', donation.pickup_city if donation else '') }}">
+        </div>
+        <div class="col-md-6">
+          <label for="pickup_latitude" class="form-label">Latitude</label>
+          <input id="pickup_latitude" name="pickup_latitude" type="number" step="any" min="-90" max="90" class="form-control"
+                 value="{{ form_data.get('pickup_latitude', donation.pickup_latitude if donation and donation.pickup_latitude is not none else '') }}">
+        </div>
+        <div class="col-md-6">
+          <label for="pickup_longitude" class="form-label">Longitude</label>
+          <input id="pickup_longitude" name="pickup_longitude" type="number" step="any" min="-180" max="180" class="form-control"
+                 value="{{ form_data.get('pickup_longitude', donation.pickup_longitude if donation and donation.pickup_longitude is not none else '') }}">
+        </div>
+      </div>
+    </div>
+    <div class="card-footer bg-white p-3 d-flex justify-content-end gap-2">
+      <a href="{{ url_for('admin.donation_detail', donation_id=donation.id) if donation else url_for('admin.manage_donations') }}" class="btn btn-outline-secondary">Cancel</a>
+      <button type="submit" class="btn btn-primary">{{ 'Save changes' if donation else 'Add donation' }}</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

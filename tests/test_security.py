@@ -286,7 +286,8 @@ class SecurityTestCase(unittest.TestCase):
 
         # Guest sees Login to Claim on /listings
         guest_listings = self.client.get('/listings').get_data(as_text=True)
-        self.assertIn('Login to Claim', guest_listings)
+        self.assertIn('Log in to coordinate pickup', self.client.get(f'/donations/{donation_id}').get_data(as_text=True))
+        self.assertIn(f'/donations/{donation_id}', guest_listings)
 
         # Volunteer login -> /volunteer/dashboard renders 200 and /listings links to volunteer.donation_detail
         token = self._get_csrf_token()
@@ -299,8 +300,8 @@ class SecurityTestCase(unittest.TestCase):
         vol_dash = r_vol.get_data(as_text=True)
         self.assertIn('My Pickups', vol_dash)
         vol_listings = self.client.get('/listings').get_data(as_text=True)
-        self.assertIn(f'/volunteer/donation/{donation_id}', vol_listings)
-        self.assertNotIn(f'/ngo/donation/{donation_id}', vol_listings)
+        self.assertIn(f'/donations/{donation_id}', vol_listings)
+        self.assertIn('Accept for pickup', self.client.get(f'/donations/{donation_id}').get_data(as_text=True))
 
         # NGO login -> /ngo/dashboard renders 200 and /listings links to ngo.donation_detail
         self.client.get('/auth/logout')
@@ -313,7 +314,8 @@ class SecurityTestCase(unittest.TestCase):
         self.assertEqual(r_ngo.status_code, 200)
         self.assertIn('My Collections', r_ngo.get_data(as_text=True))
         ngo_listings = self.client.get('/listings').get_data(as_text=True)
-        self.assertIn(f'/ngo/donation/{donation_id}', ngo_listings)
+        self.assertIn(f'/donations/{donation_id}', ngo_listings)
+        self.assertIn('Accept donation', self.client.get(f'/donations/{donation_id}').get_data(as_text=True))
 
         # Donor login -> /donor/dashboard renders 200 and /listings does NOT route donor to ngo.donation_detail
         self.client.get('/auth/logout')
@@ -325,8 +327,8 @@ class SecurityTestCase(unittest.TestCase):
         }, follow_redirects=True)
         self.assertEqual(r_donor.status_code, 200)
         donor_listings = self.client.get('/listings').get_data(as_text=True)
-        self.assertNotIn(f'/ngo/donation/{donation_id}', donor_listings)
-        self.assertIn(f'/donor/donation/{donation_id}', donor_listings)
+        self.assertIn(f'/donations/{donation_id}', donor_listings)
+        self.assertIn('Manage your donation', self.client.get(f'/donations/{donation_id}').get_data(as_text=True))
 
         # Public & non-admin pages must leak ZERO clues about hidden admin URL or Admin Panel
         admin_prefix = self.app.config['ADMIN_URL_PREFIX']
