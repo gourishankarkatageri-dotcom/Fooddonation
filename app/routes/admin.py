@@ -104,7 +104,7 @@ def manage_users():
     search = request.args.get('search', '').strip()
     status_filter = request.args.get('status', '')
 
-    query = User.query.filter(User.role != 'admin')
+    query = User.query
 
     if role_filter:
         query = query.filter_by(role=role_filter)
@@ -113,6 +113,8 @@ def manage_users():
             or_(
                 User.full_name.ilike(f'%{search}%'),
                 User.email.ilike(f'%{search}%'),
+                User.phone.ilike(f'%{search}%'),
+                User.address.ilike(f'%{search}%'),
                 User.city.ilike(f'%{search}%'),
                 User.organisation_name.ilike(f'%{search}%'),
             )

@@ -78,7 +78,7 @@
               <input type="text" class="form-control border-start-0 ps-0 rounded-end-3"
                      id="search" name="search"
                      value="{{ search or '' }}"
-                     placeholder="Name, email, or phone…">
+                     placeholder="Name, email, phone, or address…">
             </div>
           </div>
 
@@ -131,9 +131,9 @@
               <th class="py-3 text-muted small fw-semibold d-none d-md-table-cell">Phone</th>
               <th class="py-3 text-muted small fw-semibold">Role</th>
               <th class="py-3 text-muted small fw-semibold d-none d-lg-table-cell">Activity</th>
-              <th class="py-3 text-muted small fw-semibold d-none d-lg-table-cell">City</th>
+              <th class="py-3 text-muted small fw-semibold d-none d-lg-table-cell">Location / Address</th>
               <th class="py-3 text-muted small fw-semibold">Status</th>
-              <th class="py-3 text-muted small fw-semibold d-none d-xl-table-cell">Joined</th>
+              <th class="py-3 text-muted small fw-semibold d-none d-xl-table-cell">Registered / Last login</th>
               <th class="py-3 pe-4 text-muted small fw-semibold text-end">Actions</th>
             </tr>
           </thead>
@@ -213,6 +213,9 @@
                 {% if user.city %}
                   <i class="bi bi-geo-alt me-1"></i>{{ user.city }}
                 {% else %}—{% endif %}
+                {% if user.address %}
+                  <div class="text-muted mt-1" style="max-width:220px;white-space:normal;">{{ user.address }}</div>
+                {% endif %}
               </td>
 
               {# Status #}
@@ -230,7 +233,14 @@
 
               {# Joined #}
               <td class="py-3 text-muted small d-none d-xl-table-cell">
-                {{ user.created_at.strftime('%d %b %Y') if user.created_at else '—' }}
+                <div title="Account registration time">
+                  <i class="bi bi-person-plus me-1"></i>
+                  {{ user.created_at.strftime('%d %b %Y %I:%M %p') if user.created_at else '—' }}
+                </div>
+                <div class="mt-1" title="Most recent successful login">
+                  <i class="bi bi-box-arrow-in-right me-1"></i>
+                  {{ user.last_login_at.strftime('%d %b %Y %I:%M %p') if user.last_login_at else 'Not logged in yet' }}
+                </div>
               </td>
 
               {# Actions #}

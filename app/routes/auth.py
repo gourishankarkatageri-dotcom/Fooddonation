@@ -1,4 +1,5 @@
 import re
+from datetime import datetime
 from flask import Blueprint, flash, redirect, render_template, request, session, url_for
 from flask_login import current_user, login_required, login_user, logout_user
 
@@ -53,7 +54,8 @@ def login():
                 return render_template('auth/login.html'), 403
 
             reset_failed_logins(user, db.session)
-            db.session.commit()  # persist any transparent hash upgrade
+            user.last_login_at = datetime.utcnow()
+            db.session.commit()  # persist login timestamp and any transparent hash upgrade
 
             session.clear()
             session.permanent = True

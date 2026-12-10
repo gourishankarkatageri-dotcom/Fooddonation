@@ -43,6 +43,10 @@ def create_app(config_name='default'):
         with app.app_context():
             from app.models import User  # noqa: F401
             db.create_all()
+            columns = {column['name'] for column in db.inspect(db.engine).get_columns('users')}
+            if 'last_login_at' not in columns:
+                db.session.execute(db.text('ALTER TABLE users ADD COLUMN last_login_at DATETIME'))
+                db.session.commit()
             if User.query.filter_by(role='admin').first() is None:
                 admin_email = os.environ.get('ADMIN_EMAIL', '').strip().lower()
                 admin_pwd = os.environ.get('ADMIN_PASSWORD', '').strip()

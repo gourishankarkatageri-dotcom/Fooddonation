@@ -93,15 +93,29 @@ def donation_to_dict(d, detail=False):
         'preparation_datetime': d.preparation_datetime.isoformat() if d.preparation_datetime else None,
         'lat': d.pickup_latitude,
         'lng': d.pickup_longitude,
-        'food_image_url': f'/static/uploads/{d.food_image}' if d.food_image else None,
+        'pickup_address': d.pickup_address,
+        'pickup_latitude': d.pickup_latitude,
+        'pickup_longitude': d.pickup_longitude,
+        'storage_info': d.storage_info,
+        'food_image': d.food_image,
+        'food_image_url': f'/static/uploads/{d.food_image}' if d.food_image else '/static/images/food-placeholder.svg',
         'donor': {
             'id': d.donor.id,
             'name': d.donor.full_name,
+            'email': d.donor.email,
+            'phone': d.donor.phone,
+            'address': d.donor.address,
+            'city': d.donor.city,
         },
         'accepted_by': {
             'id': d.acceptor.id,
             'name': d.acceptor.full_name,
             'role': d.acceptor.role,
+            'organisation_name': d.acceptor.organisation_name,
+            'email': d.acceptor.email,
+            'phone': d.acceptor.phone,
+            'address': d.acceptor.address,
+            'city': d.acceptor.city,
         } if d.acceptor else None,
         'created_at': d.created_at.isoformat() if d.created_at else None,
         'updated_at': d.updated_at.isoformat() if d.updated_at else None,
@@ -131,6 +145,7 @@ def user_to_dict(u, include_private=False):
         'is_active': u.is_active,
         'organisation_name': u.organisation_name,
         'created_at': u.created_at.isoformat() if u.created_at else None,
+        'last_login_at': u.last_login_at.isoformat() if u.last_login_at else None,
     }
     if include_private:
         base['email'] = u.email
@@ -180,7 +195,8 @@ def api_login():
         return error('Your account has been suspended. Contact support.', code=403)
 
     reset_failed_logins(user, db.session)
-    db.session.commit()  # persist any transparent hash upgrade
+    user.last_login_at = datetime.utcnow()
+    db.session.commit()  # persist login timestamp and any transparent hash upgrade
 
     session.clear()
     session.permanent = True
@@ -706,15 +722,20 @@ def api_map_donations():
             'id': d.id,
             'food_name': d.food_name,
             'category': d.category,
+            'category_display': d.category_display,
+            'description': d.description,
             'quantity': d.quantity,
             'serves_people': d.serves_people,
             'food_type': d.food_type,
             'city': d.pickup_city,
+            'pickup_address': d.pickup_address,
             'lat': d.pickup_latitude,
             'lng': d.pickup_longitude,
             'deadline': d.collection_deadline.strftime('%d %b %Y %I:%M %p'),
+            'expiry_date': d.collection_deadline.isoformat() if d.collection_deadline else None,
             'donor_name': d.donor.full_name,
             'status': d.status,
+            'food_image_url': f'/static/uploads/{d.food_image}' if d.food_image else '/static/images/food-placeholder.svg',
         } for d in donations],
         'count': len(donations)
     })

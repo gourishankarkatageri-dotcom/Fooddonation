@@ -133,7 +133,9 @@
           <img src="{{ url_for('static', filename='uploads/' + donation.food_image) }}"
                class="w-100 object-fit-cover"
                style="max-height: 320px;"
-               alt="{{ donation.food_name }}">
+               alt="{{ donation.food_name }}"
+               loading="lazy"
+               onerror="this.onerror=null;this.src='{{ url_for('static', filename='images/food-placeholder.svg') }}';">
         </div>
       {% endif %}
 

@@ -164,6 +164,50 @@ class SecurityTestCase(unittest.TestCase):
         with self.app.app_context():
             self.assertIsNone(User.query.filter_by(email='attacker@test.local').first())
 
+    def test_admin_can_view_registered_profile_and_successful_login_time(self):
+        registration_password = 'StrongUser#2026!'
+        token = self._get_csrf_token()
+        response = self.client.post(
+            '/api/auth/register',
+            json={
+                'full_name': 'Real Registered User',
+                'email': 'real.user@test.local',
+                'phone': '9876543212',
+                'password': registration_password,
+                'role': 'donor',
+                'city': 'Bagalkote',
+                'address': '12 Oak Street',
+            },
+            headers={'X-CSRFToken': token},
+        )
+        self.assertEqual(response.status_code, 201)
+
+        token = self._get_csrf_token()
+        self.client.post('/auth/login', data={
+            'csrf_token': token,
+            'email': 'admin@test.local',
+            'password': 'StrongAdmin#2026!',
+        })
+        admin_prefix = self.app.config['ADMIN_URL_PREFIX']
+        users_html = self.client.get(f'{admin_prefix}/users?search=Oak').get_data(as_text=True)
+        self.assertIn('Real Registered User', users_html)
+        self.assertIn('real.user@test.local', users_html)
+        self.assertIn('9876543212', users_html)
+        self.assertIn('12 Oak Street', users_html)
+        self.assertIn('Not logged in yet', users_html)
+        self.assertNotIn(registration_password, users_html)
+
+        self.client.get('/auth/logout')
+        token = self._get_csrf_token()
+        self.client.post('/auth/login', data={
+            'csrf_token': token,
+            'email': 'real.user@test.local',
+            'password': registration_password,
+        })
+        with self.app.app_context():
+            user = User.query.filter_by(email='real.user@test.local').first()
+            self.assertIsNotNone(user.last_login_at)
+
     def test_account_lockout_and_rate_limiting(self):
         token = self._get_csrf_token()
         # Trigger failed attempts up to MAX_LOGIN_ATTEMPTS (5) using distinct client IPs
@@ -237,6 +281,18 @@ class SecurityTestCase(unittest.TestCase):
         self.assertNotIn('Download Reports', admin_html)
         self.assertNotIn('Platform Settings', admin_html)
 
+    def test_map_uses_google_maps_and_reports_missing_key(self):
+        self.app.config['GOOGLE_MAPS_API_KEY'] = 'test-browser-key'
+        map_html = self.client.get('/map').get_data(as_text=True)
+        self.assertIn('maps.googleapis.com/maps/api/js', map_html)
+        self.assertIn('callback=initGoogleMap', map_html)
+        self.assertIn('language=en', map_html)
+        self.assertNotIn('leaflet.js', map_html)
+
+        self.app.config['GOOGLE_MAPS_API_KEY'] = ''
+        missing_key_html = self.client.get('/map').get_data(as_text=True)
+        self.assertIn('Google Maps is not configured', missing_key_html)
+
     def test_role_navigation_flows_and_preview_clean(self):
         from datetime import datetime, timedelta
         from app.models import FoodDonation
@@ -284,12 +340,12 @@ class SecurityTestCase(unittest.TestCase):
             db.session.commit()
             donation_id = d.id
 
-        # Guest sees Login to Claim on /listings
+        # All roles use the same public detail page; account-specific actions remain on that page.
         guest_listings = self.client.get('/listings').get_data(as_text=True)
         self.assertIn('Log in to coordinate pickup', self.client.get(f'/donations/{donation_id}').get_data(as_text=True))
         self.assertIn(f'/donations/{donation_id}', guest_listings)
 
-        # Volunteer login -> /volunteer/dashboard renders 200 and /listings links to volunteer.donation_detail
+        # Volunteer login -> dashboard renders and the public detail offers the pickup action.
         token = self._get_csrf_token()
         r_vol = self.client.post('/auth/login', data={
             'csrf_token': token,
@@ -303,7 +359,7 @@ class SecurityTestCase(unittest.TestCase):
         self.assertIn(f'/donations/{donation_id}', vol_listings)
         self.assertIn('Accept for pickup', self.client.get(f'/donations/{donation_id}').get_data(as_text=True))
 
-        # NGO login -> /ngo/dashboard renders 200 and /listings links to ngo.donation_detail
+        # NGO login -> dashboard renders and the public detail offers the NGO pickup action.
         self.client.get('/auth/logout')
         token = self._get_csrf_token()
         r_ngo = self.client.post('/auth/login', data={
@@ -317,7 +373,7 @@ class SecurityTestCase(unittest.TestCase):
         self.assertIn(f'/donations/{donation_id}', ngo_listings)
         self.assertIn('Accept donation', self.client.get(f'/donations/{donation_id}').get_data(as_text=True))
 
-        # Donor login -> /donor/dashboard renders 200 and /listings does NOT route donor to ngo.donation_detail
+        # Donor login -> dashboard renders and their detail page retains a management link.
         self.client.get('/auth/logout')
         token = self._get_csrf_token()
         r_donor = self.client.post('/auth/login', data={

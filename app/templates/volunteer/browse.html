@@ -165,7 +165,8 @@
                 <img src="{{ url_for('static', filename='uploads/' + d.food_image) }}"
                      class="w-100 h-100 object-fit-cover"
                      alt="{{ d.food_name }}"
-                     loading="lazy">
+                     loading="lazy"
+                     onerror="this.onerror=null;this.src='{{ url_for('static', filename='images/food-placeholder.svg') }}';">
               </div>
             {% else %}
               <div class="d-flex align-items-center justify-content-center"

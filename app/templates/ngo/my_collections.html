@@ -111,7 +111,9 @@
                       <img src="{{ url_for('static', filename='uploads/' ~ d.food_image) }}"
                            alt="{{ d.food_name }}"
                            class="rounded-3 object-fit-cover"
-                           style="width:64px;height:64px;object-fit:cover;">
+                           style="width:64px;height:64px;object-fit:cover;"
+                           loading="lazy"
+                           onerror="this.onerror=null;this.src='{{ url_for('static', filename='images/food-placeholder.svg') }}';">
                     {% else %}
                       <div class="rounded-3 d-flex align-items-center justify-content-center bg-light"
                            style="width:64px;height:64px;min-width:64px;font-size:2rem;">

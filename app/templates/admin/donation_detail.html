@@ -98,6 +98,20 @@
         </div>
         <div class="card-body p-4">
           <div class="row g-3">
+                <div class="col-12">
+                  {% if donation.food_image %}
+                  <img src="{{ url_for('static', filename='uploads/' + donation.food_image) }}"
+                       class="img-fluid rounded-3 border"
+                       style="max-height:280px;width:100%;object-fit:cover;"
+                       alt="{{ donation.food_name }}"
+                       onerror="this.onerror=null;this.src='{{ url_for('static', filename='images/food-placeholder.svg') }}';">
+                  {% else %}
+                  <img src="{{ url_for('static', filename='images/food-placeholder.svg') }}"
+                       class="img-fluid rounded-3 border"
+                       style="max-height:280px;width:100%;object-fit:cover;"
+                       alt="No food image available">
+                  {% endif %}
+                </div>
             <div class="col-sm-6">
               <div class="small text-muted">Quantity</div>
               <div class="fw-semibold">{{ donation.quantity }}</div>
@@ -118,6 +132,21 @@
               <div class="small text-muted">Pickup Address</div>
               <div class="fw-semibold">{{ donation.pickup_address }}, {{ donation.pickup_city }}</div>
             </div>
+            {% if donation.pickup_latitude and donation.pickup_longitude %}
+            <div class="col-sm-6">
+              <div class="small text-muted">Coordinates</div>
+              <div class="fw-semibold">
+                {{ '%.6f'|format(donation.pickup_latitude) }}, {{ '%.6f'|format(donation.pickup_longitude) }}
+              </div>
+            </div>
+            <div class="col-sm-6">
+              <a class="btn btn-sm btn-outline-primary"
+                 href="https://www.google.com/maps/search/?api=1&query={{ donation.pickup_latitude }},{{ donation.pickup_longitude }}&hl=en"
+                 target="_blank" rel="noopener noreferrer">
+                <i class="bi bi-geo-alt me-1"></i>Open in Google Maps
+              </a>
+            </div>
+            {% endif %}
             {% if donation.storage_info %}
             <div class="col-12">
               <div class="small text-muted">Storage Instructions</div>

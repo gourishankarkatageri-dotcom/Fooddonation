@@ -33,12 +33,20 @@ def allowed_file(filename):
 
 
 def save_food_image(file):
-    if file and allowed_file(file.filename):
-        ext = file.filename.rsplit('.', 1)[1].lower()
-        filename = f"{uuid.uuid4().hex}.{ext}"
-        filepath = os.path.join(current_app.config['UPLOAD_FOLDER'], filename)
-        file.save(filepath)
-        return filename
+    if not file or not file.filename:
+        return None
+    if not allowed_file(file.filename):
+        flash('Invalid image format. Use PNG, JPG, JPEG, GIF, or WEBP.', 'danger')
+        return None
+    if not file.mimetype.startswith('image/'):
+        flash('The uploaded file is not a valid image.', 'danger')
+        return None
+
+    ext = secure_filename(file.filename).rsplit('.', 1)[1].lower()
+    filename = f"{uuid.uuid4().hex}.{ext}"
+    filepath = os.path.join(current_app.config['UPLOAD_FOLDER'], filename)
+    file.save(filepath)
+    return filename
     return None
 
 

@@ -3,9 +3,6 @@
 {% block title %}Donation Map – FoodShare{% endblock %}
 
 {% block extra_css %}
-<!-- Leaflet CSS -->
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
-      integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
 <style>
   #map {
     height: 500px;
@@ -34,14 +31,19 @@
   .map-sidebar::-webkit-scrollbar { width: 5px; }
   .map-sidebar::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
 
-  .leaflet-popup-content-wrapper {
-    border-radius: 10px !important;
-    box-shadow: 0 4px 20px rgba(0,0,0,0.12) !important;
+  .map-loading {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(255,255,255,.9);
+    border-radius: .75rem;
   }
-  .leaflet-popup-content { margin: 12px 16px; min-width: 200px; }
-  .map-popup-title { font-weight: 700; font-size: .95rem; margin-bottom: 4px; color: #1e293b; }
-  .map-popup-badge { font-size: .7rem; padding: 2px 7px; border-radius: 999px; }
-  .map-popup-row { font-size: .82rem; color: #64748b; display: flex; align-items: center; gap: 5px; margin-top: 3px; }
+  .map-info { min-width: 220px; max-width: 280px; color: #334155; }
+  .map-info-title { font-weight: 700; font-size: 1rem; color: #1e293b; margin-bottom: 6px; }
+  .map-info-row { font-size: .82rem; margin-top: 4px; }
   .map-popup-btn {
     display: block; margin-top: 10px; text-align: center; padding: 5px 12px;
     background: #2563eb; color: #fff; border-radius: 6px; text-decoration: none;
@@ -137,13 +139,21 @@
 
       <!-- ===== Map ===== -->
       <div class="col-lg-9 order-lg-2 order-1">
-        <div id="mapContainer">
+        <div id="mapContainer" aria-busy="true">
           <div id="map"></div>
+          <div class="map-loading" id="mapLoading" role="status">
+            <div class="text-center text-muted">
+              <span class="spinner-border spinner-border-sm text-primary me-2" aria-hidden="true"></span>
+              Loading Google Maps…
+            </div>
+          </div>
           <!-- Locate Me Button (inside map container, positioned via CSS absolute) -->
-          <button class="locate-btn" id="locateBtn" title="Find my location">
-            📍
+          <button class="locate-btn" id="locateBtn" title="Find my location" aria-label="Find my location">
+            <i class="bi bi-crosshair"></i>
           </button>
         </div>
+        <div class="alert alert-danger mt-3 d-none" id="mapError" role="alert"></div>
+        <div class="alert alert-info mt-3 d-none" id="mapNotice" role="status"></div>
 
         <!-- Legend -->
         <div class="d-flex flex-wrap align-items-center gap-3 mt-3 px-1">
@@ -210,72 +220,83 @@
 {% endblock %}
 
 {% block extra_js %}
-<!-- Leaflet JS -->
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
-        integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV/XN2GqY=" crossorigin=""></script>
-{% if config.GOOGLE_MAPS_API_KEY %}
-<!-- Google Maps JavaScript API (key loaded from server environment) -->
-<script src="https://maps.googleapis.com/maps/api/js?key={{ config.GOOGLE_MAPS_API_KEY }}&loading=async&language=en" async defer></script>
+<script>
+(function () {
+  const errorEl = document.getElementById('mapError');
+  window.showGoogleMapError = function (message) {
+    document.getElementById('mapLoading').classList.add('d-none');
+    errorEl.textContent = message;
+    errorEl.classList.remove('d-none');
+    document.getElementById('mapContainer').setAttribute('aria-busy', 'false');
+  };
+  window.googleMapsKeyConfigured = {{ 'true' if config.GOOGLE_MAPS_API_KEY and 'CHANGE_ME' not in config.GOOGLE_MAPS_API_KEY and 'YOUR_' not in config.GOOGLE_MAPS_API_KEY else 'false' }};
+  window.googleMapsApiLoaded = false;
+  window.initGoogleMap = function () {
+    window.googleMapsApiLoaded = true;
+    window.dispatchEvent(new Event('google-maps-ready'));
+  };
+  window.gm_authFailure = function () {
+    window.showGoogleMapError('Google Maps rejected the API key. Check that Maps JavaScript API is enabled, billing is active, and this site is allowed by the key’s HTTP referrer restrictions.');
+  };
+})();
+</script>
+{% if config.GOOGLE_MAPS_API_KEY and 'CHANGE_ME' not in config.GOOGLE_MAPS_API_KEY and 'YOUR_' not in config.GOOGLE_MAPS_API_KEY %}
+<script async defer
+        src="https://maps.googleapis.com/maps/api/js?key={{ config.GOOGLE_MAPS_API_KEY | urlencode }}&callback=initGoogleMap&loading=async&language=en"
+        onerror="window.showGoogleMapError('Google Maps could not be loaded. Check your network connection and API key configuration.')"></script>
 {% endif %}
-
 <script>
 (function () {
   'use strict';
 
-  // ── 1. Init Map ──────────────────────────────────────────────────────────────
   const DEFAULT_LAT = 16.1848;
   const DEFAULT_LNG = 75.6967;
   const DEFAULT_ZOOM = 13;
+  const mapContainer = document.getElementById('mapContainer');
+  const loadingEl = document.getElementById('mapLoading');
+  const errorEl = document.getElementById('mapError');
+  const noticeEl = document.getElementById('mapNotice');
+  let map = null;
+  let markers = new Map();
+  let donations = [];
+  let userMarker = null;
+  let infoWindow = null;
 
-  const map = L.map('map', { zoomControl: true }).setView([DEFAULT_LAT, DEFAULT_LNG], DEFAULT_ZOOM);
-
-  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-    attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
-    maxZoom: 19,
-  }).addTo(map);
-
-  // ── 2. Custom Marker Icons ───────────────────────────────────────────────────
-  function makeIcon(color) {
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 36" width="28" height="40">
-      <path d="M12 0C5.373 0 0 5.373 0 12c0 9 12 24 12 24S24 21 24 12C24 5.373 18.627 0 12 0z"
-            fill="${color}" stroke="white" stroke-width="1.5"/>
-      <circle cx="12" cy="12" r="5" fill="white" opacity="0.9"/>
-    </svg>`;
-    return L.divIcon({
-      html: svg,
-      className: '',
-      iconSize: [28, 40],
-      iconAnchor: [14, 40],
-      popupAnchor: [0, -40],
-    });
+  function showError(message) {
+    window.showGoogleMapError(message);
   }
 
-  const icons = {
-    veg:     makeIcon('#16a34a'),
-    'non-veg': makeIcon('#dc2626'),
-    vegan:   makeIcon('#2563eb'),
-    other:   makeIcon('#2563eb'),
-  };
-  const userIcon = makeIcon('#f59e0b');
+  function escapeHtml(value) {
+    return String(value == null ? '' : value).replace(/[&<>"']/g, char => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+    })[char]);
+  }
 
-  // ── 3. State ─────────────────────────────────────────────────────────────────
-  let markers = {};
-  let allDonations = [];
-  let userMarker = null;
+  function normalizeFoodType(type) {
+    if (type === 'vegetarian' || type === 'veg') return 'veg';
+    if (type === 'non_vegetarian' || type === 'non-veg') return 'non-veg';
+    return type === 'vegan' ? 'vegan' : 'other';
+  }
 
-  // ── 4. Sidebar ───────────────────────────────────────────────────────────────
+  function markerColor(type) {
+    if (type === 'veg') return '#16a34a';
+    if (type === 'non-veg') return '#dc2626';
+    return '#2563eb';
+  }
+
   function formatDeadline(dateStr) {
     if (!dateStr) return 'N/A';
     const d = new Date(dateStr);
+    if (Number.isNaN(d.getTime())) return 'N/A';
     return d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
   }
 
-  function buildSidebar(donations) {
+  function buildSidebar(items) {
     const sidebar = document.getElementById('donationListSidebar');
     const countEl = document.getElementById('sidebarCount');
-    countEl.textContent = `${donations.length} donation${donations.length !== 1 ? 's' : ''} with location`;
+    countEl.textContent = `${items.length} donation${items.length !== 1 ? 's' : ''} with location`;
 
-    if (donations.length === 0) {
+    if (items.length === 0) {
       sidebar.innerHTML = `
         <div class="p-4 text-center text-muted">
           <div style="font-size:2.5rem;opacity:.4;">🗺️</div>
@@ -286,25 +307,25 @@
     }
 
     sidebar.innerHTML = '';
-    donations.forEach((d, idx) => {
+    items.forEach(d => {
       const item = document.createElement('div');
       item.className = 'donation-list-item p-3 border-bottom';
       item.dataset.id = d.id;
       item.innerHTML = `
         <div class="d-flex justify-content-between align-items-start">
-          <div class="fw-semibold text-dark small">${d.food_name}</div>
+          <div class="fw-semibold text-dark small">${escapeHtml(d.food_name)}</div>
           <span class="badge" style="background:${d.food_type==='veg'?'#dcfce7':d.food_type==='non-veg'?'#fee2e2':'#dbeafe'};
-                color:${d.food_type==='veg'?'#16a34a':d.food_type==='non-veg'?'#dc2626':'#2563eb'};font-size:.65rem">
-            ${d.food_type || 'other'}
+                color:${markerColor(d.food_type)};font-size:.65rem">
+            ${escapeHtml(d.food_type)}
           </span>
         </div>
         <div class="text-muted" style="font-size:.78rem;margin-top:3px;">
-          <i class="bi bi-people me-1"></i>Serves ${d.serves_people || '?'}
+          <i class="bi bi-people me-1"></i>Serves ${escapeHtml(d.serves_people || '?')}
           &nbsp;·&nbsp;
           <i class="bi bi-clock me-1"></i>${formatDeadline(d.expiry_date)}
         </div>
         <div class="text-muted" style="font-size:.75rem;margin-top:2px;">
-          <i class="bi bi-geo-alt me-1 text-danger"></i>${d.city || ''}
+          <i class="bi bi-geo-alt me-1 text-danger"></i>${escapeHtml(d.city || '')}
         </div>
         <a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(d.latitude + ',' + d.longitude)}&hl=en"
            class="btn btn-sm btn-outline-primary w-100 mt-2 google-maps-link"
@@ -313,7 +334,7 @@
         </a>`;
       const googleMapsLink = item.querySelector('.google-maps-link');
       googleMapsLink.addEventListener('click', event => event.stopPropagation());
-      item.addEventListener('click', () => flyToMarker(d));
+      item.addEventListener('click', () => focusDonation(d));
       sidebar.appendChild(item);
     });
   }
@@ -326,124 +347,93 @@
     if (active) active.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   }
 
-  // ── 5. Add Markers ───────────────────────────────────────────────────────────
-  function addMarkers(donations) {
-    const markerLayer = L.layerGroup().addTo(map);
-    let withCoords = 0;
-    let withoutCoords = 0;
-    let totalServes = 0;
-    let vegCount = 0;
-    let nonVegCount = 0;
+  function showDonation(d, marker) {
+    const googleMapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(d.latitude + ',' + d.longitude)}&hl=en`;
+    const content = `
+      <div class="map-info">
+        <div class="map-info-title">${escapeHtml(d.food_name)}</div>
+        <div class="map-info-row"><strong>Type:</strong> ${escapeHtml(d.food_type)}</div>
+        <div class="map-info-row"><strong>Category:</strong> ${escapeHtml(d.category_display || d.category || 'Food')}</div>
+        <div class="map-info-row"><strong>Quantity:</strong> ${escapeHtml(d.quantity || 'N/A')}</div>
+        <div class="map-info-row"><strong>Serves:</strong> ${escapeHtml(d.serves_people || '?')} people</div>
+        <div class="map-info-row"><strong>Location:</strong> ${escapeHtml(d.pickup_address || d.city || '')}</div>
+        <div class="map-info-row"><strong>Deadline:</strong> ${escapeHtml(formatDeadline(d.expiry_date))}</div>
+        <a class="map-popup-btn" href="${googleMapsUrl}" target="_blank" rel="noopener noreferrer">Open in Google Maps</a>
+      </div>`;
+    infoWindow.setContent(content);
+    infoWindow.open({ map, anchor: marker });
+  }
 
+  function addDonationMarkers() {
     donations.forEach(d => {
-      if (!d.latitude || !d.longitude) { withoutCoords++; return; }
-      withCoords++;
-      totalServes += (parseInt(d.serves_people) || 0);
-      if (d.food_type === 'veg') vegCount++;
-      if (d.food_type === 'non-veg') nonVegCount++;
-
-      const icon = icons[d.food_type] || icons.other;
-
-      const detailUrl = {% if current_user.is_authenticated and current_user.role in ['ngo', 'volunteer'] %}
-        `/donations/${d.id}`
-      {% else %}
-        `{{ url_for('auth.login') }}`
-      {% endif %};
-      const googleMapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(d.latitude + ',' + d.longitude)}&hl=en`;
-
-      const popupHtml = `
-        <div class="map-popup-title">${d.food_name}</div>
-        <span class="map-popup-badge" style="background:${d.food_type==='veg'?'#dcfce7':d.food_type==='non-veg'?'#fee2e2':'#dbeafe'};
-              color:${d.food_type==='veg'?'#16a34a':d.food_type==='non-veg'?'#dc2626':'#2563eb'}">
-          ${d.food_type || 'other'}
-        </span>
-        <div class="map-popup-row"><span>🍱</span><span>${d.category || 'Food'}</span></div>
-        <div class="map-popup-row"><span>👥</span><span>Serves ${d.serves_people || '?'} people</span></div>
-        <div class="map-popup-row"><span>⏰</span><span>${formatDeadline(d.expiry_date)}</span></div>
-        <div class="map-popup-row"><span>📍</span><span>${d.city || ''}</span></div>
-        <a href="${detailUrl}" class="map-popup-btn">View Details →</a>
-        <a href="${googleMapsUrl}" class="map-popup-btn google-maps-btn"
-           target="_blank" rel="noopener noreferrer">
-          <i class="bi bi-google"></i> Open in Google Maps
-        </a>`;
-
-      const marker = L.marker([d.latitude, d.longitude], { icon })
-        .addTo(markerLayer)
-        .bindPopup(popupHtml, { closeButton: false, className: 'map-popup' });
-
-      markers[d.id] = marker;
-
-      marker.on('click', () => {
-        flyToMarker(d);
-        setActiveSidebarItem(d.id);
+      const marker = new google.maps.Marker({
+        map,
+        position: { lat: d.latitude, lng: d.longitude },
+        title: d.food_name,
+        icon: {
+          path: google.maps.SymbolPath.CIRCLE,
+          fillColor: markerColor(d.food_type),
+          fillOpacity: 1,
+          strokeColor: '#ffffff',
+          strokeWeight: 2,
+          scale: 8,
+        },
       });
-    });
-
-    map.on('zoomend', () => {
-      const zoom = map.getZoom();
-      Object.values(markers).forEach(m => {
-        if (zoom < 14) {
-          m.setOpacity(0);
-        } else {
-          m.setOpacity(1);
-        }
+      marker.addListener('click', () => {
+        focusDonation(d);
+        showDonation(d, marker);
       });
+      markers.set(String(d.id), marker);
     });
-
-    // Initial zoom adjustment
-    setTimeout(() => {
-      map.setZoom(DEFAULT_ZOOM);
-    }, 300);
   }
 
-  // ── 6. User Location Marker ─────────────────────────────────────────────────
+  function focusDonation(d) {
+    const marker = markers.get(String(d.id));
+    if (!marker) return;
+    map.panTo(marker.getPosition());
+    if (map.getZoom() < 14) map.setZoom(14);
+    showDonation(d, marker);
+    setActiveSidebarItem(d.id);
+  }
+
   function addUserMarker(lat, lng) {
-    if (userMarker) {
-      userMarker.setLatLng([lat, lng]);
-    } else {
-      userMarker = L.marker([lat, lng], { icon: userIcon }).addTo(map);
-    }
-  }
-
-  // ── 7. Fly To Marker ─────────────────────────────────────────────────────────
-  function flyToMarker(donation) {
-    const lat = donation.latitude;
-    const lng = donation.longitude;
-    const zoom = map.getZoom() < 14 ? 14 : map.getZoom();
-    map.flyTo([lat, lng], zoom, {
-      animate: true,
-      duration: 1.2,
+    if (userMarker) userMarker.setMap(null);
+    userMarker = new google.maps.Marker({
+      map,
+      position: { lat, lng },
+      title: 'Your location',
+      icon: {
+        path: google.maps.SymbolPath.CIRCLE,
+        fillColor: '#f59e0b',
+        fillOpacity: 1,
+        strokeColor: '#ffffff',
+        strokeWeight: 2,
+        scale: 9,
+      },
     });
   }
 
-  // ── 8. Fetch Donations Data ──────────────────────────────────────────────────
   async function fetchDonations() {
-    const res = await fetch('/api/donations/map-data');
-    if (!res.ok) {
-      console.error('Failed to fetch donations:', res.statusText);
-      document.getElementById('sidebarLoading').innerHTML =
-        '<div class="p-4 text-center text-danger small">Failed to load donations.</div>';
-      return;
+    try {
+      const res = await fetch('/api/donations/map-data');
+      if (!res.ok) throw new Error(`Map request failed (${res.status})`);
+      const payload = await res.json();
+      donations = (payload.data && payload.data.donations ? payload.data.donations : []).map(d => ({
+        ...d,
+        latitude: Number(d.lat),
+        longitude: Number(d.lng),
+        expiry_date: d.expiry_date || d.deadline,
+        food_type: normalizeFoodType(d.food_type),
+      })).filter(d => Number.isFinite(d.latitude) && Number.isFinite(d.longitude));
+      updateMapAndSidebar();
+    } catch (error) {
+      console.error(error);
+      showError('Donation locations could not be loaded. Please refresh the page and try again.');
     }
-    const payload = await res.json();
-    allDonations = (payload.data?.donations || []).map(d => ({
-      ...d,
-      latitude: d.latitude ?? d.lat,
-      longitude: d.longitude ?? d.lng,
-      expiry_date: d.expiry_date ?? d.deadline,
-    }));
-    updateMapAndSidebar(allDonations);
   }
 
-  function updateMapAndSidebar(donations) {
-    // Clear existing markers
-    Object.values(markers).forEach(m => m.remove());
-    markers = {};
-
-    // Add new markers
-    addMarkers(donations);
-
-    // Update stats
+  function updateMapAndSidebar() {
+    addDonationMarkers();
     const total = donations.length;
     const veg = donations.filter(d => d.food_type === 'veg').length;
     const nonVeg = donations.filter(d => d.food_type === 'non-veg').length;
@@ -453,24 +443,44 @@
     document.getElementById('statVeg').textContent = veg.toLocaleString();
     document.getElementById('statNonVeg').textContent = nonVeg.toLocaleString();
     document.getElementById('statServes').textContent = serves.toLocaleString();
-
-    // Build sidebar
     buildSidebar(donations);
-
-    // Show/hide no coords alert
-    const noCoords = donations.filter(d => !d.latitude || !d.longitude);
-    document.getElementById('noCoordsAlert').classList.toggle('d-none', noCoords.length === 0);
-
-    // Update user location if available
-    // Geolocation is only requested when the user presses the map location button.
   }
 
-  // ── 9. Init ─────────────────────────────────────────────────────────────────
-  fetchDonations();
+  function initializeMap() {
+    if (!window.google || !window.google.maps || map) return;
+    map = new google.maps.Map(document.getElementById('map'), {
+      center: { lat: DEFAULT_LAT, lng: DEFAULT_LNG },
+      zoom: DEFAULT_ZOOM,
+      mapTypeControl: true,
+      streetViewControl: false,
+      fullscreenControl: true,
+      gestureHandling: 'greedy',
+    });
+    window.map = map;
+    infoWindow = new google.maps.InfoWindow();
+    mapContainer.setAttribute('aria-busy', 'false');
+    loadingEl.classList.add('d-none');
+    fetchDonations();
+  }
+
+  window.addEventListener('google-maps-ready', initializeMap);
+  if (!window.googleMapsKeyConfigured) {
+    showError('Google Maps is not configured. Set a real GOOGLE_MAPS_API_KEY in your .env file, enable Maps JavaScript API and billing in Google Cloud, then restart the Flask app.');
+  } else if (window.googleMapsApiLoaded || (window.google && window.google.maps)) {
+    initializeMap();
+  } else {
+    window.setTimeout(() => {
+      if (!map && !window.googleMapsApiLoaded && errorEl.classList.contains('d-none')) {
+        showError('Google Maps did not finish loading. Check your connection, API key, enabled Maps JavaScript API, billing, and HTTP referrer restrictions.');
+      }
+    }, 15000);
+  }
 
   document.getElementById('locateBtn').addEventListener('click', () => {
+    if (!map) return;
     if (!navigator.geolocation) {
-      alert('Geolocation is not supported by your browser.');
+      noticeEl.textContent = 'Location services are not supported by this browser.';
+      noticeEl.classList.remove('d-none');
       return;
     }
     navigator.geolocation.getCurrentPosition(
@@ -478,16 +488,19 @@
         const lat = pos.coords.latitude;
         const lng = pos.coords.longitude;
         addUserMarker(lat, lng);
-        map.flyTo([lat, lng], 14, { animate: true, duration: 0.8 });
+        map.panTo({ lat, lng });
+        map.setZoom(14);
       },
-      err => alert(err.code === 1 ? 'Location permission denied.' : 'Could not determine your location.'),
+      err => {
+        noticeEl.textContent = err.code === 1
+          ? 'Location permission denied. Allow location access in your browser to use this feature.'
+          : 'Could not determine your location. Please try again.';
+        noticeEl.classList.remove('d-none');
+      },
       { enableHighAccuracy: false, timeout: 8000, maximumAge: 300000 }
     );
   });
 
-  // Global expose for testing
-  window.map = map;
-  window.flyToMarker = flyToMarker;
 })();
 </script>
 {% endblock %}
